@@ -74,8 +74,8 @@ app.get('/', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, 
 // ---------- PROTECT ADMIN (before static) ----------
 // Always serve admin.html — login screen is built into it.
 // APIs are protected server-side, so data stays safe.
-app.get('/admin.html', (req, res) => { res.sendFile(path.join(__dirname, 'admin.html')); });
-app.get('/admin', (req, res) => { res.sendFile(path.join(__dirname, 'admin.html')); });
+app.get('/admin.html', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'admin.html')); });
+app.get('/admin', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'admin.html')); });
 
 // ---------- CAMPANHA (public, before static) ----------
 app.get('/campanha', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.setHeader('Pragma','no-cache'); res.setHeader('Expires','0'); res.setHeader('Vary','*'); res.sendFile(path.join(__dirname, 'campanha.html')); });
