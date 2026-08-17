@@ -54,7 +54,7 @@ app.use(express.json({ limit: '10mb' }));
 
 // ---------- NO-CACHE for HTML ----------
 app.use((req, res, next) => {
-  if (req.path.endsWith('.html') || req.path === '/' || req.path === '/indique' || req.path === '/indique/') {
+  if (req.path.endsWith('.html') || req.path === '/' || req.path === '/admin' || req.path === '/admin/') {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
@@ -63,16 +63,19 @@ app.use((req, res, next) => {
 });
 
 // ---------- PUBLIC PAGES (before static) ----------
-app.get('/indique', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'indique.html')); });
-app.get('/indique/', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'indique.html')); });
-app.get('/indique.html', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'indique.html')); });
-app.get('/indique-e-ganhe', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'indique.html')); });
+app.get('/indique', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'index.html')); });
+app.get('/indique/', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'index.html')); });
+app.get('/indique.html', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'index.html')); });
+app.get('/indique-e-ganhe', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'index.html')); });
+
+// Root path serves the client page
+app.get('/', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.sendFile(path.join(__dirname, 'index.html')); });
 
 // ---------- PROTECT ADMIN (before static) ----------
-// Always serve index.html — login screen is built into it.
+// Always serve admin.html — login screen is built into it.
 // APIs are protected server-side, so data stays safe.
-app.get('/index.html', (req, res) => { res.sendFile(path.join(__dirname, 'index.html')); });
-app.get('/', (req, res) => { res.sendFile(path.join(__dirname, 'index.html')); });
+app.get('/admin.html', (req, res) => { res.sendFile(path.join(__dirname, 'admin.html')); });
+app.get('/admin', (req, res) => { res.sendFile(path.join(__dirname, 'admin.html')); });
 
 // ---------- CAMPANHA (public, before static) ----------
 app.get('/campanha', (req, res) => { res.setHeader('Cache-Control','no-cache, no-store, must-revalidate'); res.setHeader('Pragma','no-cache'); res.setHeader('Expires','0'); res.setHeader('Vary','*'); res.sendFile(path.join(__dirname, 'campanha.html')); });
@@ -596,7 +599,7 @@ app.post('/api/public-indicacao', (req, res) => {
 
   const tracking = uuid().slice(0, 8);
   const baseUrl = req.protocol + '://' + req.get('host');
-  const link = baseUrl + '/indique.html?ref=' + tracking;
+  const link = baseUrl + '/?ref=' + tracking;
 
   const now = new Date().toISOString();
   const columns = readStore('columns').sort((a, b) => a.order - b.order);
@@ -1000,8 +1003,8 @@ app.post('/api/campanha/cadastro', (req, res) => {
   });
 });
 
-// ---------- SPA fallback (public -> indique.html) ----------
-app.get('*', (req, res) => { res.sendFile(path.join(__dirname, 'indique.html')); });
+// ---------- SPA fallback (public -> index.html) ----------
+app.get('*', (req, res) => { res.sendFile(path.join(__dirname, 'index.html')); });
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log('Server running on port ' + PORT);
