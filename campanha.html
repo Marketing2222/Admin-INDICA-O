@@ -330,16 +330,32 @@
       margin-bottom: 6px;
     }
     .cam-sorte-numbers {
-      max-height: 80px;
+      max-height: 100px;
       overflow-y: auto;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     .cam-sorte-num {
-      font-size: 28px;
+      font-size: 22px;
       font-weight: 900;
       line-height: 1.2;
+      padding: 4px 14px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.15);
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(4px);
+    }
+    .cam-sorte-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.7);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
     .cam-sorte-medal {
       width: 88px;
@@ -713,6 +729,7 @@
             <div class="cam-sorte-info">
               <div class="cam-sorte-label">Seus números da sorte:</div>
               <div class="cam-sorte-numbers" id="dash-numeros"></div>
+              <div class="cam-sorte-count hidden" id="dash-numeros-count"></div>
             </div>
             <div class="cam-sorte-medal hidden" id="dash-medal">🏅</div>
           </div>
@@ -939,12 +956,16 @@
       const nums = data.numeros_sorte || [];
       const numsEl = document.getElementById('dash-numeros');
       const medalEl = document.getElementById('dash-medal');
+      const countEl = document.getElementById('dash-numeros-count');
       if (nums.length > 0) {
-        numsEl.innerHTML = nums.map(n => '<div class="cam-sorte-num">' + n + '</div>').join('');
+        numsEl.innerHTML = nums.map(n => '<div class="cam-sorte-num">#' + n + '</div>').join('');
         medalEl.classList.remove('hidden');
+        countEl.classList.remove('hidden');
+        countEl.textContent = nums.length + ' chance' + (nums.length > 1 ? 's' : '') + ' no sorteio';
       } else {
         numsEl.innerHTML = '<div class="cam-sorte-num" style="opacity:0.5">--</div>';
         medalEl.classList.add('hidden');
+        countEl.classList.add('hidden');
       }
 
       // Status mapping admin -> campanha

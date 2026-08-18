@@ -4986,56 +4986,110 @@ async function openSorteioPanel(){
   const el = document.getElementById('sorteio-content');
   el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">Carregando...</div>';
   try {
-    const participants = await api('GET', '/api/campanha/participants');
+    let participants = await api('GET', '/api/campanha/participants');
     if (!participants || participants.length === 0) {
       el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">Nenhum participante com indicações ainda.</div>';
       return;
     }
-    let html = '';
-    const totalPart = participants.length;
-    const totalLeads = participants.reduce((s,p) => s + p.total, 0);
-    const totalNumeros = participants.reduce((s,p) => s + p.numeros_sorte.length, 0);
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:18px">';
-    html += '<div style="text-align:center;padding:12px;border-radius:var(--radius);background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.15)"><div style="font-size:22px;font-weight:800;color:#3b82f6">'+totalPart+'</div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Participantes</div></div>';
-    html += '<div style="text-align:center;padding:12px;border-radius:var(--radius);background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.15)"><div style="font-size:22px;font-weight:800;color:#10b981">'+totalLeads+'</div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Indicações</div></div>';
-    html += '<div style="text-align:center;padding:12px;border-radius:var(--radius);background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.15)"><div style="font-size:22px;font-weight:800;color:#f59e0b">'+totalNumeros+'</div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Números</div></div>';
-    html += '</div>';
-    participants.forEach(p => {
-      const initials = p.nome.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
-      html += '<div style="border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden">';
-      html += '<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg-elevated)">';
-      html += '<div style="width:42px;height:42px;border-radius:50%;background:var(--accent-blue);color:white;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0">'+escHtml(initials)+'</div>';
-      html += '<div style="flex:1;min-width:0">';
-      html += '<div style="font-size:14px;font-weight:700;color:var(--text-primary)">'+escHtml(p.nome)+'</div>';
-      html += '<div style="font-size:11px;color:var(--text-muted)">CPF: '+escHtml(p.cpf||'---')+' · '+p.total+' indicação'+(p.total!==1?'ões':'')+'</div>';
+    let sortBy = 'numeros';
+    let searchQuery = '';
+
+    function renderSorteio(){
+      let filtered = participants.filter(p => {
+        if(!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return (p.nome||'').toLowerCase().includes(q) || (p.cpf||'').includes(q);
+      });
+      if(sortBy==='numeros') filtered.sort((a,b)=>b.numeros_sorte.length-a.numeros_sorte.length||b.total-a.total);
+      else if(sortBy==='indicacoes') filtered.sort((a,b)=>b.total-a.total||b.numeros_sorte.length-a.numeros_sorte.length);
+      else if(sortBy==='nome') filtered.sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+
+      const totalPart = participants.length;
+      const totalLeads = participants.reduce((s,p) => s + p.total, 0);
+      const totalNumeros = participants.reduce((s,p) => s + p.numeros_sorte.length, 0);
+
+      let html = '';
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">';
+      html += '<div style="text-align:center;padding:12px;border-radius:var(--radius);background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.15)"><div style="font-size:22px;font-weight:800;color:#3b82f6">'+totalPart+'</div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Participantes</div></div>';
+      html += '<div style="text-align:center;padding:12px;border-radius:var(--radius);background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.15)"><div style="font-size:22px;font-weight:800;color:#10b981">'+totalLeads+'</div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Indicações</div></div>';
+      html += '<div style="text-align:center;padding:12px;border-radius:var(--radius);background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.15)"><div style="font-size:22px;font-weight:800;color:#f59e0b">'+totalNumeros+'</div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Números</div></div>';
       html += '</div>';
-      if(p.numeros_sorte.length>0){
-        html += '<div style="display:flex;flex-wrap:wrap;gap:4px">';
-        p.numeros_sorte.forEach(n => {
-          html += '<span style="display:inline-block;padding:3px 8px;border-radius:20px;background:linear-gradient(135deg,#7c3aed,#c026d3);color:white;font-size:11px;font-weight:700">#'+n+'</span>';
-        });
+
+      // Search bar
+      html += '<div style="display:flex;gap:8px;margin-bottom:12px">';
+      html += '<input id="sorteio-search" type="text" placeholder="Buscar por nome ou CPF..." value="'+escHtml(searchQuery)+'" style="flex:1;padding:8px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-surface);color:var(--text-primary);font-size:13px;outline:none" oninput="sorteioFilterChange(this.value)">';
+      html += '</div>';
+
+      // Sort buttons
+      html += '<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">';
+      html += '<button onclick="sorteioSortChange(\'numeros\')" style="padding:5px 12px;border-radius:20px;border:1px solid '+(sortBy==='numeros'?'#f59e0b':'var(--border)')+';background:'+(sortBy==='numeros'?'rgba(245,158,11,0.15)':'transparent')+';color:'+(sortBy==='numeros'?'#f59e0b':'var(--text-secondary)')+';font-size:11px;font-weight:600;cursor:pointer">🏆 Mais números</button>';
+      html += '<button onclick="sorteioSortChange(\'indicacoes\')" style="padding:5px 12px;border-radius:20px;border:1px solid '+(sortBy==='indicacoes'?'#10b981':'var(--border)')+';background:'+(sortBy==='indicacoes'?'rgba(16,185,129,0.15)':'transparent')+';color:'+(sortBy==='indicacoes'?'#10b981':'var(--text-secondary)')+';font-size:11px;font-weight:600;cursor:pointer">📋 Mais indicações</button>';
+      html += '<button onclick="sorteioSortChange(\'nome\')" style="padding:5px 12px;border-radius:20px;border:1px solid '+(sortBy==='nome'?'#3b82f6':'var(--border)')+';background:'+(sortBy==='nome'?'rgba(59,130,246,0.15)':'transparent')+';color:'+(sortBy==='nome'?'#3b82f6':'var(--text-secondary)')+';font-size:11px;font-weight:600;cursor:pointer">🔤 A-Z</button>';
+      html += '<button onclick="exportarSorteioExcel()" style="margin-left:auto;padding:5px 12px;border-radius:20px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:#10b981;font-size:11px;font-weight:600;cursor:pointer">📥 Excel</button>';
+      html += '</div>';
+
+      // Result count
+      if(searchQuery) html += '<div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">'+filtered.length+' resultado'+(filtered.length!==1?'s':'')+' para "'+escHtml(searchQuery)+'"</div>';
+
+      // Participant cards
+      filtered.forEach(p => {
+        const initials = p.nome.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+        html += '<div style="border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden">';
+        html += '<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg-elevated)">';
+        html += '<div style="width:42px;height:42px;border-radius:50%;background:var(--accent-blue);color:white;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0">'+escHtml(initials)+'</div>';
+        html += '<div style="flex:1;min-width:0">';
+        html += '<div style="font-size:14px;font-weight:700;color:var(--text-primary)">'+escHtml(p.nome)+'</div>';
+        html += '<div style="font-size:11px;color:var(--text-muted)">CPF: '+escHtml(p.cpf||'---')+' · '+p.total+' indicação'+(p.total!==1?'ões':'')+'</div>';
         html += '</div>';
-      }
-      html += '</div>';
-      if(p.leads.length>0){
-        html += '<div style="padding:0">';
-        const statusColors = {'Instalou':'#10b981','Em atendimento':'#f59e0b','Agendados':'#3b82f6','Não instalou':'#ef4444','Indicados':'#6b7280'};
-        p.leads.forEach(l => {
-          const c = statusColors[l.status]||'#6b7280';
-          html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border)">';
-          html += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">';
-          html += '<div style="width:8px;height:8px;border-radius:50%;background:'+c+';flex-shrink:0"></div>';
-          html += '<span style="font-size:13px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escHtml(l.nome||'Indicado')+'</span>';
+        if(p.numeros_sorte.length>0){
+          html += '<div style="display:flex;flex-wrap:wrap;gap:4px">';
+          p.numeros_sorte.forEach(n => {
+            html += '<span style="display:inline-block;padding:3px 8px;border-radius:20px;background:linear-gradient(135deg,#7c3aed,#c026d3);color:white;font-size:11px;font-weight:700">#'+n+'</span>';
+          });
           html += '</div>';
-          html += '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:'+c+'20;color:'+c+';font-weight:600;white-space:nowrap">'+escHtml(l.status)+'</span>';
-          if(l.numero_sorte) html += '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#c026d3);color:white;font-weight:700;margin-left:6px">#'+l.numero_sorte+'</span>';
-          html += '</div>';
-        });
+        }
         html += '</div>';
-      }
-      html += '</div>';
-    });
-    el.innerHTML = html;
+        if(p.leads.length>0){
+          html += '<div style="padding:0">';
+          const statusColors = {'Instalou':'#10b981','Em atendimento':'#f59e0b','Agendados':'#3b82f6','Não instalou':'#ef4444','Indicados':'#6b7280'};
+          p.leads.forEach(l => {
+            const c = statusColors[l.status]||'#6b7280';
+            html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border)">';
+            html += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">';
+            html += '<div style="width:8px;height:8px;border-radius:50%;background:'+c+';flex-shrink:0"></div>';
+            html += '<span style="font-size:13px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escHtml(l.nome||'Indicado')+'</span>';
+            html += '</div>';
+            html += '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:'+c+'20;color:'+c+';font-weight:600;white-space:nowrap">'+escHtml(l.status)+'</span>';
+            if(l.numero_sorte) html += '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#c026d3);color:white;font-weight:700;margin-left:6px">#'+l.numero_sorte+'</span>';
+            html += '</div>';
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+      });
+      el.innerHTML = html;
+    }
+
+    // Expose functions globally
+    window.sorteioFilterChange = function(val){ searchQuery=val; renderSorteio(); };
+    window.sorteioSortChange = function(val){ sortBy=val; renderSorteio(); };
+    window.exportarSorteioExcel = function(){
+      let rows = [['Participante','CPF','Indicações','Números da Sorte','Status dos Leads']];
+      participants.forEach(p => {
+        const leadsInfo = p.leads.map(l => l.nome+': '+l.status+(l.numero_sorte?' (#'+l.numero_sorte+')':'')).join('; ');
+        rows.push([p.nome, p.cpf||'', p.total, p.numeros_sorte.join(', '), leadsInfo]);
+      });
+      const csv = rows.map(r => r.map(c => '"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+      const BOM = '\uFEFF';
+      const blob = new Blob([BOM+csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href=url; a.download='sorteio_participantes_'+new Date().toISOString().slice(0,10)+'.csv';
+      a.click(); URL.revokeObjectURL(url);
+      toast('Exportado com sucesso!','success');
+    };
+
+    renderSorteio();
   } catch(e) {
     el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--accent-red)">Erro ao carregar: '+escHtml(e.message)+'</div>';
   }

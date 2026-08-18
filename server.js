@@ -107,8 +107,8 @@ function uuid() { return crypto.randomUUID(); }
 function hashPass(p) { return crypto.createHash('sha256').update(p).digest('hex'); }
 function generateUniqueNumeroSorte(leads) {
   const used = new Set(leads.filter(l => l.numero_sorte).map(l => l.numero_sorte));
-  for (let i = 0; i < 100; i++) {
-    const num = Math.floor(Math.random() * 10000) + 10000;
+  for (let i = 0; i < 500; i++) {
+    const num = crypto.randomInt(100000, 1000000);
     if (!used.has(num)) return num;
   }
   return null;
@@ -331,11 +331,39 @@ app.put('/api/leads/:id', (req, res) => {
   const wasGanho = oldColumn === ganhoId;
   if (isGanho && !wasGanho) {
     delete list[idx].numero_sorte;
-    list[idx].numero_sorte = generateUniqueNumeroSorte(list);
+    // Double-check: re-read from disk to avoid race conditions
+    const freshList = readStore('leads');
+    const freshIdx = freshList.findIndex(x => x.id === req.params.id);
+    if (freshIdx !== -1) {
+      freshList[freshIdx] = { ...list[idx] };
+      freshList[freshIdx].numero_sorte = generateUniqueNumeroSorte(freshList);
+      if (freshList[freshIdx].numero_sorte === null) {
+        return res.status(500).json({ error: 'Espaço de números da sorte esgotado. Não foi possível atribuir um número único.' });
+      }
+      // Audit trail
+      if (!freshList[freshIdx].historico) freshList[freshIdx].historico = [];
+      freshList[freshIdx].historico.push({
+        data: new Date().toISOString(),
+        acao: 'numero_sorte_atribuido',
+        detalhes: `Número da sorte #${freshList[freshIdx].numero_sorte} atribuído`
+      });
+      writeStore('leads', freshList);
+      return res.json({ ok: true, lead: freshList[freshIdx] });
+    }
+    writeStore('leads', list);
   } else if (!isGanho && wasGanho) {
     delete list[idx].numero_sorte;
+    // Audit trail
+    if (!list[idx].historico) list[idx].historico = [];
+    list[idx].historico.push({
+      data: new Date().toISOString(),
+      acao: 'numero_sorte_removido',
+      detalhes: 'Número da sorte removido ao sair da coluna Ganho'
+    });
+    writeStore('leads', list);
+  } else {
+    writeStore('leads', list);
   }
-  writeStore('leads', list);
   res.json({ ok: true, lead: list[idx] });
 });
 app.delete('/api/leads/:id', (req, res) => {
