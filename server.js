@@ -180,6 +180,20 @@ function backfillLeadCpf() {
 }
 backfillLeadCpf();
 
+function backfillLeadDataConvite() {
+  const leads = readStore('leads');
+  let fixed = 0;
+  for (const l of leads) {
+    if (!l.data_convite && l.criado_em) {
+      l.data_convite = l.criado_em;
+      fixed++;
+    }
+  }
+  if (fixed > 0) writeStore('leads', leads);
+  console.log('backfillLeadDataConvite: ' + fixed + ' leads com data_convite preenchida a partir de criado_em');
+}
+backfillLeadDataConvite();
+
 // ---------- AUTH ----------
 app.post('/api/login', (req, res) => {
   const { username, password } = req.body || {};
@@ -672,6 +686,7 @@ app.post('/api/public-indicacao', (req, res) => {
     lead_whatsapp: String(leadWhatsapp).trim(),
     comentarios: isClient ? 'Indicação via página pública (cliente)' : 'Indicação via página pública (não cliente)',
     tracking: tracking,
+    data_convite: now,
     criado_em: now,
     mes_referencia: now.substring(0, 7),
     historico: [{ data: now, texto: 'Lead criado via página Indique e Ganhe' }]
