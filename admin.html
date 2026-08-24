@@ -1054,6 +1054,8 @@
     <!-- Admin Toolbar Buttons (visible only in admin mode) -->
     <div class="header-toolbar" id="header-toolbar">
       <button class="toolbar-btn" onclick="if(!isAdminMode){toast('Faça login primeiro','error');return}openAddLead()" title="Novo Lead" style="padding:7px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+      <button class="toolbar-btn" onclick="if(!isAdminMode){toast('Faça login primeiro','error');return}document.getElementById('leads-file-input').click()" title="Importar Leads (Excel/CSV)" style="padding:7px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></button>
+      <input type="file" id="leads-file-input" accept=".csv,.txt,.xls,.xlsx" style="display:none" onchange="importLeadsFromFile(this)">
       <div class="dropdown">
         <button class="toolbar-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Personalizar</button>
         <div class="dropdown-content">
@@ -4287,6 +4289,102 @@ async function batchTrash(){
   selectedClients.clear();
   renderClientsList(document.getElementById('clients-search-input')?.value||'');
   toast('Clientes movidos para lixeira!','success');
+}
+async function importLeadsFromFile(input){
+  if(!isAdminMode){ toast('Faça login primeiro','error'); input.value=''; return; }
+  const file=input.files[0]; if(!file) return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  let parsedRows=[];
+  try{
+    if(ext==='csv'||ext==='txt'){ parsedRows=await parseCSV(file); }
+    else if(ext==='xls'||ext==='xlsx'){ parsedRows=await parseExcel(file); }
+    else { toast('Formato não suportado','error'); input.value=''; return; }
+  }catch(e){ toast('Erro ao ler arquivo: '+e.message,'error'); input.value=''; return; }
+  if(parsedRows.length<2){ toast('Planilha vazia ou sem dados','error'); input.value=''; return; }
+  const headers=parsedRows[0].map(h=>h.toLowerCase().trim());
+  const clienteIdx=headers.findIndex(h=>h.includes('cliente dono')||h.includes('dono do convite')||h.includes('cliente'));
+  const nomeLeadIdx=headers.findIndex(h=>h.includes('nome do lead')||h.includes('lead'));
+  const whatsappIdx=headers.findIndex(h=>h.includes('whatsapp do lead')||h.includes('whatsapp')||h.includes('telefone do lead'));
+  const etapaIdx=headers.findIndex(h=>h.includes('etapa')||h.includes('tratativa')||h.includes('status'));
+  const dataIdx=headers.findIndex(h=>h.includes('data da cri')||h.includes('data')||h.includes('cria'));
+  const pixIdx=headers.findIndex(h=>h.includes('pix'));
+  const numeroIdx=headers.findIndex(h=>h.includes('numero do cliente')||h.includes('número do cliente'));
+  if(nomeLeadIdx===-1){ toast('Coluna "NOME DO LEAD" não encontrada. Cabeçalhos: '+headers.join(', '),'error'); input.value=''; return; }
+  const cols=state.columns||[];
+  function findColId(etapaName){
+    if(!etapaName) return 'pendentes';
+    const n=etapaName.trim().toLowerCase();
+    const found=cols.find(c=>c.name&&c.name.toLowerCase().trim()===n);
+    if(found) return found.id;
+    const partial=cols.find(c=>c.name&&c.name.toLowerCase().includes(n));
+    if(partial) return partial.id;
+    if(n.includes('pendente')) return 'pendentes';
+    if(n.includes('ganho')) return 'ganho';
+    if(n.includes('perdido')) return 'perdido';
+    return 'pendentes';
+  }
+  function parseDateBR(str){
+    if(!str) return '';
+    str=str.trim();
+    const m=str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\s*(\d{1,2}):(\d{2})/);
+    if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')+'T'+m[4].padStart(2,'0')+':'+m[5]+':00.000Z';
+    const m2=str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if(m2) return m2[3]+'-'+m2[2].padStart(2,'0')+'-'+m2[1].padStart(2,'0')+'T12:00:00.000Z';
+    if(str.includes('T')) return str;
+    return '';
+  }
+  function fmtWhatsapp(v){
+    if(!v) return '';
+    let d=String(v).replace(/\D/g,'');
+    if(d.length===11) return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);
+    if(d.length===10) return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);
+    return v.trim();
+  }
+  const leadsToImport=[];
+  let skipCount=0;
+  for(let i=1;i<parsedRows.length;i++){
+    const row=parsedRows[i];
+    const leadNome=(row[nomeLeadIdx]||'').trim();
+    if(!leadNome){ skipCount++; continue; }
+    const etapaName=etapaIdx>=0?(row[etapaIdx]||''):'Pendente';
+    const colId=findColId(etapaName);
+    const dataConvite=parseDateBR(dataIdx>=0?(row[dataIdx]||''):'');
+    const mesRef=dataConvite?dataConvite.substring(0,7):new Date().toISOString().substring(0,7);
+    leadsToImport.push({
+      columnId:colId, etapa:colId,
+      clienteNome:(clienteIdx>=0?(row[clienteIdx]||''):'').trim().toUpperCase(),
+      clienteNumero:numeroIdx>=0?(row[numeroIdx]||'').trim():'',
+      clientePix:pixIdx>=0?(row[pixIdx]||'').trim():'',
+      leadNome:leadNome.toUpperCase(),
+      leadWhatsapp:fmtWhatsapp(whatsappIdx>=0?(row[whatsappIdx]||''):''),
+      comentarios:'',
+      dataConvite:dataConvite||new Date().toISOString(),
+      mesReferencia:mesRef,
+      historico:[],criadoEm:dataConvite||new Date().toISOString()
+    });
+  }
+  if(!leadsToImport.length){ toast('Nenhum lead válido encontrado','error'); input.value=''; return; }
+  const etapaCount={};
+  leadsToImport.forEach(l=>{ etapaCount[l.etapa]=(etapaCount[l.etapa]||0)+1; });
+  const etapaResumo=Object.entries(etapaCount).map(([k,v])=>{
+    const col=cols.find(c=>c.id===k);
+    return (col?col.name:k)+': '+v;
+  }).join(', ');
+  if(!confirm('Importar '+leadsToImport.length+' lead(s)?\n\n'+etapaResumo+(skipCount?'\n\n'+skipCount+' linha(s) vazia(s) ignorada(s)':''))){
+    input.value=''; return;
+  }
+  let okCount=0,errCount=0;
+  for(const l of leadsToImport){
+    try{ await api('POST','/api/leads',toSnake(l)); okCount++; }
+    catch(e){ errCount++; }
+  }
+  toast('Importados: '+okCount+' lead(s)'+(errCount?' ('+errCount+' erros)':'')+(skipCount?' | '+skipCount+' ignorados':''),'success');
+  try{
+    const freshLeads=await api('GET','/api/leads');
+    state.leads=toCamel(freshLeads);
+    render();
+  }catch(e){}
+  input.value='';
 }
 async function importFile(input){
   const file=input.files[0]; if(!file) return;
