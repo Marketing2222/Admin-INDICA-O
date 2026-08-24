@@ -9,6 +9,8 @@ RUN npm install --production
 
 COPY . .
 
+ENV DB_PATH=/data
+
 EXPOSE 80
 
 CMD ["node", "server.js"]

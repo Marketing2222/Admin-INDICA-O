@@ -2529,7 +2529,8 @@ function toSnake(o) {
   for (const [k, v] of Object.entries(o)) r[k.replace(/([A-Z])/g, '_$1').toLowerCase()] = (typeof v === 'object' && v !== null) ? toSnake(v) : v;
   return r;
 }
-function getUserName() { return currentUser?.nome || currentUser?.user || 'Sistema'; }
+function getUserName() { return currentUser?.nome || currentUser?.display_name || currentUser?.user || currentUser?.username || 'Sistema'; }
+function normalizeUsers(arr){ return arr.map(u=>({ id:u.id, username:u.username||u.user, display_name:u.display_name||u.nome, user:u.username||u.user, nome:u.display_name||u.nome })); }
 async function checkSession() {
   try {
     const resp = await fetch('/api/session', { credentials: 'same-origin' });
@@ -2808,7 +2809,7 @@ async function doLoginPage(){
       ]);
       state.leads=toCamel(leads);
       state.columns=cols;
-      users=usr;
+      users=normalizeUsers(usr);
       clients=clnts;
       apiConfig={ixc:{url:cfg.ixc_url||'',token:cfg.ixc_token||''},zapisp:{url:cfg.zapisp_url||'',token:cfg.zapisp_token||''},ixc_auto_sync:cfg.ixc_auto_sync||false,ixc_auto_sync_interval:cfg.ixc_auto_sync_interval||30};
       state.prefs=toCamel(prfs);
@@ -4639,11 +4640,13 @@ function renderUsersList(){
   if(!users.length){ el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px">Nenhum usuário cadastrado.</div>'; return; }
   el.innerHTML=users.map(u=>{
     const isCurrent=currentUser&&u.id===currentUser.id;
+    const nome=u.display_name||u.nome||u.username||u.user||'?';
+    const login=u.username||u.user||'';
     return `
       <div class="column-manage-item" style="${isCurrent?'border-color:var(--accent-blue)':''}">
-        <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0">${(u.nome||u.user||'?')[0].toUpperCase()}</div>
-        <span class="col-manage-name" style="flex:1">${escHtml(u.nome||u.user)} ${isCurrent?'<span style="font-size:9px;color:var(--accent-blue);font-weight:700">(você)</span>':''}</span>
-        <span style="font-size:10px;color:var(--text-muted)">@${escHtml(u.user)}</span>
+        <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0">${nome[0].toUpperCase()}</div>
+        <span class="col-manage-name" style="flex:1">${escHtml(nome)} ${isCurrent?'<span style="font-size:9px;color:var(--accent-blue);font-weight:700">(você)</span>':''}</span>
+        <span style="font-size:10px;color:var(--text-muted)">@${escHtml(login)}</span>
         <div class="col-manage-btns" style="margin-left:8px">
           <button class="col-manage-btn" onclick="openEditUser('${u.id}')" title="Editar" style="color:var(--accent-amber)">✏</button>
           ${users.length>1?`<button class="col-manage-btn" onclick="confirmDeleteUser('${u.id}')" title="Excluir" style="color:var(--accent-red)">🗑</button>`:`<button class="col-manage-btn" disabled style="opacity:.25" title="Último usuário">🗑</button>`}
@@ -4654,12 +4657,12 @@ function renderUsersList(){
 async function addNewUser(){
   const nome=document.getElementById('new-user-nome').value.trim();
   const login=document.getElementById('new-user-login').value.trim();
-  const pass=document.getElementById('new-user-pass').value;
+  const pass=document.getElementById('new-user-pass').value.trim();
   if(!nome||!login||!pass){ toast('Preencha todos os campos','error'); return; }
-  if(users.find(x=>x.user===login)){ toast('Usuário já existe','error'); return; }
+  if(users.find(x=>(x.username||x.user)===login)){ toast('Usuário já existe','error'); return; }
   try {
     const resp=await api('POST','/api/users',{display_name:nome,username:login,password:pass});
-    users.push({id:resp.id,user:resp.username,pass,nome:resp.display_name});
+    users.push({id:resp.id,username:resp.username,display_name:resp.display_name});
     document.getElementById('new-user-nome').value='';
     document.getElementById('new-user-login').value='';
     document.getElementById('new-user-pass').value='';
@@ -4670,8 +4673,8 @@ async function addNewUser(){
 function openEditUser(id){
   const u=users.find(x=>x.id===id); if(!u) return;
   document.getElementById('edit-user-id').value=u.id;
-  document.getElementById('edit-user-nome').value=u.nome||'';
-  document.getElementById('edit-user-login').value=u.user||'';
+  document.getElementById('edit-user-nome').value=u.display_name||u.nome||'';
+  document.getElementById('edit-user-login').value=u.username||u.user||'';
   document.getElementById('edit-user-pass').value='';
   openModal('modal-edit-user');
 }
@@ -4680,15 +4683,15 @@ async function saveEditUser(){
   const u=users.find(x=>x.id===id); if(!u) return;
   const nome=document.getElementById('edit-user-nome').value.trim();
   const login=document.getElementById('edit-user-login').value.trim();
-  const pass=document.getElementById('edit-user-pass').value;
+  const pass=document.getElementById('edit-user-pass').value.trim();
   if(!nome||!login){ toast('Nome e login são obrigatórios','error'); return; }
-  if(login!==u.user&&users.find(x=>x.user===login)){ toast('Usuário já existe','error'); return; }
+  const currentLogin=u.username||u.user;
+  if(login!==currentLogin&&users.find(x=>(x.username||x.user)===login)){ toast('Usuário já existe','error'); return; }
   try {
     const body={display_name:nome,username:login};
     if(pass) body.password=pass;
     await api('PUT',`/api/users/${id}`,body);
-    u.nome=nome; u.user=login;
-    if(pass) u.pass=pass;
+    u.display_name=nome; u.nome=nome; u.username=login; u.user=login;
     if(currentUser&&currentUser.id===id){ currentUser=u; const btn=document.getElementById('btn-admin-toggle'); btn.querySelector('span:first-child').textContent='⚙️ '+getUserName(); }
     closeModal('modal-edit-user');
     renderUsersList();
@@ -4700,7 +4703,7 @@ function confirmDeleteUser(id){
   if(currentUser&&currentUser.id===id){ toast('Não é possível excluir seu próprio usuário','error'); return; }
   document.getElementById('confirm-icon').textContent='🗑️';
   document.getElementById('confirm-title').textContent='Excluir Usuário';
-  document.getElementById('confirm-msg').textContent=`Excluir "${u.nome||u.user}"? Essa ação não pode ser desfeita.`;
+  document.getElementById('confirm-msg').textContent=`Excluir "${u.display_name||u.nome||u.username||u.user}"? Essa ação não pode ser desfeita.`;
   document.getElementById('confirm-ok-btn').textContent='Excluir';
   confirmCallback=async ()=>{ await api('DELETE', `/api/users/${id}`); users=users.filter(x=>x.id!==id); renderUsersList(); toast('Usuário excluído','info'); };
   openModal('modal-confirm');
@@ -5401,7 +5404,7 @@ async function init(){
       ]);
       state.leads=toCamel(leads);
       state.columns=cols;
-      users=usr;
+      users=normalizeUsers(usr);
       clients=clnts;
         apiConfig={ixc:{url:cfg.ixc_url||'',token:cfg.ixc_token||''},zapisp:{url:cfg.zapisp_url||'',token:cfg.zapisp_token||''},ixc_auto_sync:cfg.ixc_auto_sync||false,ixc_auto_sync_interval:cfg.ixc_auto_sync_interval||30};
       state.prefs=toCamel(prfs);
