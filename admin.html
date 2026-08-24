@@ -968,6 +968,39 @@
     body:not(.ready) #panel-personalize,
     body:not(.ready) .side-panel-left,
     body:not(.ready) #trash-panel { display: none !important; }
+    .changelog-modal .modal-box { max-width: 520px; }
+    .changelog-body { padding: 24px 28px 20px; max-height: 70vh; overflow-y: auto; }
+    .changelog-body::-webkit-scrollbar { width: 5px; }
+    .changelog-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+    .changelog-version { margin-bottom: 22px; }
+    .changelog-version:last-child { margin-bottom: 0; }
+    .changelog-version-head {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 10px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .changelog-version-tag {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff; font-size: 12px; font-weight: 800;
+      padding: 3px 10px; border-radius: 20px; letter-spacing: .03em;
+    }
+    .changelog-version-date { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .changelog-items { list-style: none; padding: 0; }
+    .changelog-items li {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 13.5px; color: var(--text-secondary); line-height: 1.5;
+      margin-bottom: 6px;
+    }
+    .changelog-items li::before {
+      content: '✓'; color: #10b981; font-weight: 800; font-size: 13px;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .changelog-footer {
+      margin-top: 22px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center; font-size: 12.5px; color: var(--text-muted);
+      font-style: italic;
+    }
   </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
@@ -1918,6 +1951,73 @@
     <div class="modal-body" id="archived-list" style="max-height:60vh;overflow-y:auto"></div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-archived')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: NOVIDADES ===== -->
+<div class="modal-overlay changelog-modal" id="modal-changelog">
+  <div class="modal-box">
+    <div class="modal-header" style="border-bottom:2px solid #6366f1">
+      <h2 class="modal-title">🎉 Novidades da Plataforma</h2>
+      <button class="modal-close" onclick="closeChangelog()">✕</button>
+    </div>
+    <div class="changelog-body">
+      <div class="changelog-version">
+        <div class="changelog-version-head">
+          <span class="changelog-version-tag">v3.0</span>
+          <span class="changelog-version-date">24/08/2026</span>
+        </div>
+        <ul class="changelog-items">
+          <li>Data e hora automáticas ao registrar indicação</li>
+          <li>Expandir/recolher participantes no Sorteio</li>
+          <li>Exportar participantes do Sorteio para Excel</li>
+          <li>Copiar pendentes formatado para WhatsApp</li>
+          <li>Distribuição automática de colaboradores (round-robin)</li>
+        </ul>
+      </div>
+      <div class="changelog-version">
+        <div class="changelog-version-head">
+          <span class="changelog-version-tag">v2.5</span>
+          <span class="changelog-version-date">20/08/2026</span>
+        </div>
+        <ul class="changelog-items">
+          <li>Sistema de comissões com PIX e Desconto</li>
+          <li>Página pública de indicações (Indique e Ganhe)</li>
+          <li>Sorteio seguro com números de 6 dígitos</li>
+          <li>Integração com IXC Soft (sync automático)</li>
+        </ul>
+      </div>
+      <div class="changelog-version">
+        <div class="changelog-version-head">
+          <span class="changelog-version-tag">v2.0</span>
+          <span class="changelog-version-date">15/08/2026</span>
+        </div>
+        <ul class="changelog-items">
+          <li>Dashboard com gráficos e ranking de indicações</li>
+          <li>Painel de Campanha personalizável</li>
+          <li>Importação de clientes via CSV/Excel/PDF</li>
+          <li>Integração IXC Soft (proxy server-side)</li>
+          <li>Templates de comentário customizáveis</li>
+        </ul>
+      </div>
+      <div class="changelog-version">
+        <div class="changelog-version-head">
+          <span class="changelog-version-tag">v1.0</span>
+          <span class="changelog-version-date">01/08/2026</span>
+        </div>
+        <ul class="changelog-items">
+          <li>Kanban de leads com drag-and-drop</li>
+          <li>Gerenciamento de clientes com busca</li>
+          <li>Painel administrativo com login</li>
+          <li>Personalização de cores, logo e tema</li>
+          <li>Lixeira e sistema de arquivamento</li>
+        </ul>
+      </div>
+      <div class="changelog-footer">Desenvolvido por Leonardo Araujo.</div>
+    </div>
+    <div class="modal-footer" style="justify-content:center">
+      <button class="btn btn-primary" onclick="closeChangelog()" style="min-width:180px">✨ Entendido!</button>
     </div>
   </div>
 </div>
@@ -3479,6 +3579,20 @@ function openModal(id){ document.getElementById(id).classList.add('open'); docum
 function closeModal(id){ document.getElementById(id).classList.remove('open'); if(!document.querySelector('.modal-overlay.open')) document.body.style.overflow=''; }
 document.querySelectorAll('.modal-overlay').forEach(ov=>{ ov.addEventListener('click',e=>{ if(e.target===ov && ov.id!=='modal-comissoes' && ov.id!=='modal-pagar' && ov.id!=='modal-lead') closeModal(ov.id); }); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const o=document.querySelector('.modal-overlay.open'); if(o) closeModal(o.id); } });
+
+// ===== CHANGELOG =====
+function openChangelog(){
+  document.getElementById('modal-changelog').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeChangelog(){
+  closeModal('modal-changelog');
+  localStorage.setItem('changelog_seen','3.0');
+}
+function checkChangelog(){
+  var seen = localStorage.getItem('changelog_seen');
+  if(seen !== '3.0') setTimeout(openChangelog, 600);
+}
 
 // ===== PADDING =====
 function updatePadding(){ /* no longer needed - body padding-top handles header offset */ }
@@ -5319,6 +5433,7 @@ async function init(){
   setTimeout(()=>{ initKanbanDrag(); updatePadding(); }, 50);
   setInterval(()=>{ if(isAdminMode) render(); },60000);
   if(apiConfig.ixc_auto_sync && apiConfig.ixc?.url && apiConfig.ixc?.token) startAutoSync();
+  checkChangelog();
 }
 
 // ===== KANBAN DRAG SCROLL =====
