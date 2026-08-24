@@ -2561,7 +2561,7 @@ function render(){
             <span class="col-title" title="${escHtml(col.name)}">${escHtml(col.name)}</span>
           </div>
           <span class="col-count">${leads.length}</span>
-          ${col.id==='pendentes'?`<button class="col-expand-btn col-export-btn" onclick="exportarPendentesCSV()" title="Exportar Pendentes" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📥</button>`:''}
+          ${col.id==='pendentes'?`<button class="col-expand-btn col-export-btn" onclick="copiarPendentesWhatsApp()" title="Copiar Pendentes para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button>`:''}
           <button class="col-expand-btn" onclick="openColumnPopup('${col.id}')" title="Expandir coluna">↗</button>
         </div>
         <div class="cards-container" data-col-id="${col.id}">${cardsHtml}</div>
@@ -2973,8 +2973,8 @@ function renderTimeline(hist){
   }).join('');
 }
 
-// ===== EXPORTAR PENDENTES CSV =====
-function exportarPendentesCSV(){
+// ===== COPIAR PENDENTES PARA WHATSAPP =====
+function copiarPendentesWhatsApp(){
   const colaboradores = ['BRUNA','J. MELO','LETYCYA','LETICIA','FLAVIANNE'];
   const pendentesCol = state.columns.find(c => c.id === 'pendentes');
   if(!pendentesCol){ toast('Coluna Pendentes não encontrada','error'); return; }
@@ -2985,29 +2985,28 @@ function exportarPendentesCSV(){
   else if(filterMonth) leads = leads.filter(l => (l.mesReferencia || '').split('-')[1] === filterMonth);
   else if(filterYear) leads = leads.filter(l => (l.mesReferencia || '').startsWith(filterYear + '-'));
   leads.sort((a, b) => (b.criadoEm || b.dataConvite || '').localeCompare(a.criadoEm || a.dataConvite || ''));
-  const lines = ['CLIENTE DONO DO CONVITE;NOME DO LEAD;WHATSAPP DO LEAD;COLABORADOR'];
+  if(leads.length === 0){ toast('Nenhum lead na coluna Pendentes','info'); return; }
+  var lines = ['*📋 PENDENTES (' + leads.length + ')*', ''];
   leads.forEach(function(l, i){
-    const colab = colaboradores[i % colaboradores.length];
-    lines.push(
-      (l.clienteNome || '') + ';' +
-      (l.leadNome || '') + ';' +
-      (l.leadWhatsapp || '') + ';' +
-      colab
-    );
+    var colab = colaboradores[i % colaboradores.length];
+    lines.push('*' + (i + 1) + '.* CLIENTE: ' + (l.clienteNome || '—'));
+    lines.push('   LEAD: ' + (l.leadNome || '—'));
+    lines.push('   WHATSAPP: ' + (l.leadWhatsapp || '—'));
+    lines.push('   COLABORADOR: ' + colab);
+    lines.push('');
   });
-  if(leads.length === 0){
-    toast('Nenhum lead na coluna Pendentes','info');
-    return;
-  }
-  var BOM = '\uFEFF';
-  var blob = new Blob([BOM + lines.join('\n')], {type:'text/csv;charset=utf-8;'});
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url;
-  a.download = 'pendentes_' + new Date().toISOString().slice(0,10) + '.csv';
-  a.click();
-  URL.revokeObjectURL(url);
-  toast('Exportado ' + leads.length + ' lead(s) pendente(s)!', 'success');
+  var text = lines.join('\n');
+  navigator.clipboard.writeText(text).then(function(){
+    toast('Copiado! Cole no WhatsApp', 'success');
+  }).catch(function(){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('Copiado! Cole no WhatsApp', 'success');
+  });
 }
 
 // ===== DELETE =====
