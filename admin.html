@@ -4459,8 +4459,6 @@ async function parseExcel(file){
     return String(c!=null?c:'').trim();
   }));
 }
-  return json.slice(headerRow).map(r=>r.map(c=>String(c).trim()));
-}
 function filterClients(q){ clientsPage=0; renderClientsList(q); }
 
 // ===== ALPHA FILTER =====
