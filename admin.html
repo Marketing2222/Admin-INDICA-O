@@ -1001,6 +1001,87 @@
       text-align: center; font-size: 12.5px; color: var(--text-muted);
       font-style: italic;
     }
+    .header-logo { cursor: pointer; }
+    .header-logo:hover .logo-icon { transform: scale(1.08); }
+    .sidebar-overlay {
+      position: fixed; inset: 0; z-index: 299;
+      background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+      opacity: 0; visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+    .sidebar-panel {
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 300;
+      width: 280px; background: var(--bg-surface);
+      border-right: 1px solid var(--border-light);
+      box-shadow: 4px 0 24px rgba(0,0,0,0.3);
+      transform: translateX(-100%); transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+    }
+    .sidebar-panel.open { transform: translateX(0); }
+    .sidebar-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px; border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sidebar-header-left { display: flex; align-items: center; gap: 10px; }
+    .sidebar-header-title { font-size: 15px; font-weight: 800; color: var(--text-primary); letter-spacing: 0.02em; }
+    .sidebar-close {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      color: var(--text-secondary); font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .sidebar-close:hover { background: rgba(239,68,68,0.12); color: var(--accent-red); }
+    .sidebar-section { padding: 14px 18px 6px; }
+    .sidebar-section-title {
+      font-size: 10px; font-weight: 700; color: var(--text-muted);
+      letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 14px; border-radius: var(--radius-sm);
+      color: var(--text-secondary); font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s;
+      text-decoration: none;
+    }
+    .sidebar-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .sidebar-item-icon { font-size: 15px; flex-shrink: 0; width: 20px; text-align: center; }
+    .sidebar-divider { height: 1px; background: var(--border); margin: 6px 18px; }
+    .sidebar-footer {
+      margin-top: auto; padding: 16px 18px;
+      border-top: 1px solid var(--border); flex-shrink: 0;
+    }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .sidebar-user-avatar {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: #fff;
+    }
+    .sidebar-user-name { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+    .sidebar-user-role { font-size: 11px; color: var(--text-muted); }
+    .sidebar-logout {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: var(--radius-sm);
+      color: var(--accent-red); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; background: none; border: none; width: 100%;
+    }
+    .sidebar-logout:hover { background: rgba(239,68,68,0.1); }
+    .sidebar-toggle {
+      width: 36px; height: 20px; border-radius: 10px; flex-shrink: 0;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      position: relative; transition: all 0.25s; cursor: pointer;
+    }
+    .sidebar-toggle.active { background: #6366f1; border-color: #6366f1; }
+    .sidebar-toggle-knob {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--text-muted); position: absolute; top: 2px; left: 2px;
+      transition: all 0.25s;
+    }
+    .sidebar-toggle.active .sidebar-toggle-knob { transform: translateX(16px); background: #fff; }
   </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
@@ -3435,6 +3516,7 @@ function toggleTheme(){
   document.getElementById('btn-theme').textContent=newTheme==='light'?'☀️':'🌙';
   if(document.getElementById('theme-toggle')) document.getElementById('theme-toggle').classList.toggle('on',newTheme==='light');
   if(document.getElementById('dashboard-panel').classList.contains('open')) renderDashboard();
+  if(typeof syncSidebarTheme==='function') syncSidebarTheme();
 }
 
 async function savePersonalize(){
@@ -3488,6 +3570,7 @@ function applyPrefs(){
   applyAdminCampanhaBtn();
   // Indique button icon
   applyIndiqueBtnIcon();
+  if(typeof syncSidebarTheme==='function') syncSidebarTheme();
 }
 
 // ===== TEMPLATES =====
@@ -3582,6 +3665,89 @@ function openModal(id){ document.getElementById(id).classList.add('open'); docum
 function closeModal(id){ document.getElementById(id).classList.remove('open'); if(!document.querySelector('.modal-overlay.open')) document.body.style.overflow=''; }
 document.querySelectorAll('.modal-overlay').forEach(ov=>{ ov.addEventListener('click',e=>{ if(e.target===ov && ov.id!=='modal-comissoes' && ov.id!=='modal-pagar' && ov.id!=='modal-lead') closeModal(ov.id); }); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const o=document.querySelector('.modal-overlay.open'); if(o) closeModal(o.id); } });
+
+// ===== SIDEBAR =====
+(function(){
+  function syncSidebarTheme(){
+    var isLight=document.documentElement.getAttribute('data-theme')==='light';
+    var t=document.getElementById('sidebar-theme-toggle');
+    var tx=document.getElementById('sidebar-theme-text');
+    var ic=document.getElementById('sidebar-theme-icon');
+    if(t) t.classList.toggle('active',isLight);
+    if(tx) tx.textContent=isLight?'Modo Claro':'Modo Escuro';
+    if(ic) ic.innerHTML=isLight
+      ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
+      :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  }
+  window.syncSidebarTheme=syncSidebarTheme;
+  function updateSidebarUser(){
+    var name=(currentUser&&currentUser.nome)||currentUser&&currentUser.display_name||currentUser&&currentUser.user||currentUser&&currentUser.username||'Admin';
+    var initial=name.charAt(0).toUpperCase();
+    var n=document.getElementById('sidebar-user-name');
+    var a=document.getElementById('sidebar-user-avatar');
+    if(n) n.textContent=name;
+    if(a) a.textContent=initial;
+  }
+  function openSidebar(){
+    document.getElementById('sidebar-panel').classList.add('open');
+    document.getElementById('sidebar-overlay').classList.add('open');
+    document.body.style.overflow='hidden';
+    updateSidebarUser();
+  }
+  window.openSidebar=openSidebar;
+  function closeSidebar(){
+    document.getElementById('sidebar-panel').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('open');
+    if(!document.querySelector('.modal-overlay.open')) document.body.style.overflow='';
+  }
+  window.closeSidebar=closeSidebar;
+  function injectSidebar(){
+    if(document.getElementById('sidebar-panel')) return;
+    var svgGlobe='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+    var svgRocket='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>';
+    var svgMonitor='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>';
+    var svgDollar='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>';
+    var svgUsers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+    var svgLock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+    var svgDownload='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+    var svgUpload='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+    var svgMoon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    var svgLogout='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+    var html='<div class="sidebar-overlay" id="sidebar-overlay"></div>'
+      +'<div class="sidebar-panel" id="sidebar-panel">'
+      +'<div class="sidebar-header"><div class="sidebar-header-left"><div class="logo-icon" style="width:28px;height:28px;font-size:14px">M</div><span class="sidebar-header-title">MUNDONET</span></div><button class="sidebar-close" onclick="closeSidebar()">&#x2715;</button></div>'
+      +'<div class="sidebar-section"><div class="sidebar-section-title">Navegação</div>'
+      +'<a class="sidebar-item" href="/" target="_blank"><span class="sidebar-item-icon">'+svgGlobe+'</span> Site Indicação</a>'
+      +'<a class="sidebar-item" href="/campanha.html" target="_blank"><span class="sidebar-item-icon">'+svgRocket+'</span> Site Campanha</a>'
+      +'<div class="sidebar-item" onclick="openClientsPanel();closeSidebar()"><span class="sidebar-item-icon">'+svgMonitor+'</span> Clientes IXC</a>'
+      +'<div class="sidebar-item" onclick="openComissoes();closeSidebar()"><span class="sidebar-item-icon">'+svgDollar+'</span> Comissões</div>'
+      +'</div><div class="sidebar-divider"></div>'
+      +'<div class="sidebar-section"><div class="sidebar-section-title">Sistema</div>'
+      +'<div class="sidebar-item" onclick="openManageUsers();closeSidebar()"><span class="sidebar-item-icon">'+svgUsers+'</span> Usuários</div>'
+      +'<div class="sidebar-item" onclick="openSettings();closeSidebar()"><span class="sidebar-item-icon">'+svgLock+'</span> Senha</div>'
+      +'<div class="sidebar-item" onclick="openExport();closeSidebar()"><span class="sidebar-item-icon">'+svgDownload+'</span> Exportar Dados</div>'
+      +'<div class="sidebar-item" onclick="openImport();closeSidebar()"><span class="sidebar-item-icon">'+svgUpload+'</span> Importar Dados</div>'
+      +'</div><div class="sidebar-divider"></div>'
+      +'<div class="sidebar-section"><div class="sidebar-item" onclick="toggleTheme()" style="justify-content:space-between">'
+      +'<span style="display:flex;align-items:center;gap:10px"><span class="sidebar-item-icon" id="sidebar-theme-icon">'+svgMoon+'</span> <span id="sidebar-theme-text">Modo Escuro</span></span>'
+      +'<div class="sidebar-toggle" id="sidebar-theme-toggle"><div class="sidebar-toggle-knob"></div></div>'
+      +'</div></div>'
+      +'<div class="sidebar-footer"><div class="sidebar-user"><div class="sidebar-user-avatar" id="sidebar-user-avatar">A</div><div><div class="sidebar-user-name" id="sidebar-user-name">Admin</div><div class="sidebar-user-role">Administrador</div></div></div>'
+      +'<button class="sidebar-logout" onclick="doLogout();closeSidebar()">'+svgLogout+' Sair</button></div></div>';
+    var wrapper=document.createElement('div');
+    wrapper.innerHTML=html;
+    while(wrapper.firstChild) document.body.appendChild(wrapper.firstChild);
+    document.getElementById('sidebar-overlay').addEventListener('click',closeSidebar);
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&document.getElementById('sidebar-panel').classList.contains('open')) closeSidebar(); });
+    var logo=document.querySelector('.header-logo');
+    if(logo) logo.addEventListener('click',function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(!isAdminMode){ toast('Faça login primeiro','error'); return; }
+      openSidebar();
+    });
+  }
+  setTimeout(injectSidebar,200);
+})();
 
 // ===== CHANGELOG =====
 function openChangelog(){
