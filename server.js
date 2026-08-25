@@ -104,7 +104,34 @@ function writeObj(name, data) {
 }
 
 function uuid() { return crypto.randomUUID(); }
-function hashPass(p) { return crypto.createHash('sha256').update(p).digest('hex'); }
+function generateSalt() { return crypto.randomBytes(16).toString('hex'); }
+function hashPass(p, salt) { return crypto.createHash('sha256').update(salt + p).digest('hex'); }
+function verifyPass(input, user) {
+  if (user.salt) return hashPass(input, user.salt) === user.password;
+  return hashPass(input, '') === user.password;
+}
+function migrateUserPassword(user, plainPassword) {
+  if (!user.salt) {
+    user.salt = generateSalt();
+    user.password = hashPass(plainPassword, user.salt);
+  }
+}
+
+// ---------- BRUTE FORCE PROTECTION ----------
+const loginAttempts = new Map();
+function checkBruteForce(ip) {
+  const now = Date.now();
+  const attempts = loginAttempts.get(ip) || [];
+  const recent = attempts.filter(t => now - t < 15 * 60 * 1000);
+  loginAttempts.set(ip, recent);
+  if (recent.length >= 10) return false;
+  return true;
+}
+function recordFailedLogin(ip) {
+  const attempts = loginAttempts.get(ip) || [];
+  attempts.push(Date.now());
+  loginAttempts.set(ip, attempts);
+}
 function generateUniqueNumeroSorte(leads) {
   const used = new Set(leads.filter(l => l.numero_sorte).map(l => l.numero_sorte));
   for (let i = 0; i < 500; i++) {
@@ -117,10 +144,10 @@ function generateUniqueNumeroSorte(leads) {
 // Ensure admin user exists
 function ensureAdminUser() {
   const usersList = readStore('users');
-  const adminPassHash = hashPass('123456');
   const existingAdmin = usersList.find(u => u.username.toLowerCase() === 'admin');
   if (!existingAdmin) {
-    usersList.push({ id: uuid(), username: 'admin', password: adminPassHash, display_name: 'Administrador' });
+    const salt = generateSalt();
+    usersList.push({ id: uuid(), username: 'admin', password: hashPass('123456', salt), salt, display_name: 'Administrador' });
     writeStore('users', usersList);
   }
 }
@@ -196,13 +223,20 @@ backfillLeadDataConvite();
 
 // ---------- AUTH ----------
 app.post('/api/login', (req, res) => {
+  const ip = req.ip;
+  if (!checkBruteForce(ip)) return res.status(429).json({ error: 'Muitas tentativas. Tente novamente em 15 minutos.' });
   const { username, password } = req.body || {};
   if (!username || !password) return res.status(401).json({ error: 'Credenciais inválidas' });
   const cleanUsername = String(username).trim().toLowerCase();
   const cleanPassword = String(password).trim();
   const usersList = readStore('users');
   const row = usersList.find(u => (u.username || '').trim().toLowerCase() === cleanUsername);
-  if (!row || row.password !== hashPass(cleanPassword)) return res.status(401).json({ error: 'Credenciais inválidas' });
+  if (!row || !verifyPass(cleanPassword, row)) {
+    recordFailedLogin(ip);
+    return res.status(401).json({ error: 'Credenciais inválidas' });
+  }
+  migrateUserPassword(row, cleanPassword);
+  writeStore('users', usersList);
   const token = createSession(row.id, row.username, row.display_name);
   setCookie(res, 'session', token, SESSION_TTL / 1000);
   res.json({ id: row.id, username: row.username, display_name: row.display_name });
@@ -220,7 +254,9 @@ app.post('/api/switch-user', (req, res) => {
   const cleanPassword = String(password).trim();
   const usersList = readStore('users');
   const row = usersList.find(u => (u.username || '').trim().toLowerCase() === cleanUsername);
-  if (!row || row.password !== hashPass(cleanPassword)) return res.status(401).json({ error: 'Credenciais inválidas' });
+  if (!row || !verifyPass(cleanPassword, row)) return res.status(401).json({ error: 'Credenciais inválidas' });
+  migrateUserPassword(row, cleanPassword);
+  writeStore('users', usersList);
   const cookies = parseCookies(req);
   if (cookies.session) destroySession(cookies.session);
   const token = createSession(row.id, row.username, row.display_name);
@@ -263,7 +299,8 @@ app.post('/api/users', (req, res) => {
   if (!display_name || !username || !password) return res.status(400).json({ error: 'Campos obrigatórios' });
   const list = readStore('users');
   if (list.find(u => u.username === username)) return res.status(400).json({ error: 'Usuário já existe' });
-  const u = { id: uuid(), username, password: hashPass(password), display_name };
+  const salt = generateSalt();
+  const u = { id: uuid(), username, password: hashPass(password, salt), salt, display_name };
   list.push(u); writeStore('users', list);
   res.json({ id: u.id, username: u.username, display_name: u.display_name });
 });
@@ -273,14 +310,21 @@ app.put('/api/users/:id', (req, res) => {
   const list = readStore('users');
   const idx = list.findIndex(u => u.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Não encontrado' });
+  const duplicate = list.find(u => u.username === username && u.id !== req.params.id);
+  if (duplicate) return res.status(400).json({ error: 'Usuário já existe' });
   list[idx].display_name = display_name;
   list[idx].username = username;
-  if (password) list[idx].password = hashPass(password);
+  if (password) {
+    const salt = generateSalt();
+    list[idx].password = hashPass(password, salt);
+    list[idx].salt = salt;
+  }
   writeStore('users', list);
   res.json({ ok: true });
 });
 app.delete('/api/users/:id', (req, res) => {
   let list = readStore('users');
+  if (list.length <= 1) return res.status(400).json({ error: 'Não é possível deletar o último usuário' });
   list = list.filter(u => u.id !== req.params.id);
   writeStore('users', list);
   res.json({ ok: true });
@@ -364,7 +408,7 @@ app.put('/api/leads/:id', (req, res) => {
       writeStore('leads', freshList);
       return res.json({ ok: true, lead: freshList[freshIdx] });
     }
-    writeStore('leads', list);
+    return res.status(404).json({ error: 'Lead não encontrado' });
   } else if (!isGanho && wasGanho) {
     delete list[idx].numero_sorte;
     // Audit trail
@@ -633,7 +677,24 @@ app.post('/api/public-indicacao/check-cpf', (req, res) => {
 });
 
 // ---------- PUBLIC INDICATION ----------
+// ---------- RATE LIMITING for public API ----------
+const publicRateLimit = new Map();
+function publicRateCheck(ip) {
+  const now = Date.now();
+  const hits = publicRateLimit.get(ip) || [];
+  const recent = hits.filter(t => now - t < 60 * 60 * 1000);
+  publicRateLimit.set(ip, recent);
+  return recent.length < 20;
+}
+function publicRateHit(ip) {
+  const hits = publicRateLimit.get(ip) || [];
+  hits.push(Date.now());
+  publicRateLimit.set(ip, hits);
+}
+
 app.post('/api/public-indicacao', (req, res) => {
+  const ip = req.ip;
+  if (!publicRateCheck(ip)) return res.status(429).json({ error: 'Muitas requisições. Tente novamente mais tarde.' });
   const { isClient, clientCPF, clientName, leadName, leadWhatsapp, clientPix, pixType } = req.body;
   if (!clientName || !leadName || !leadWhatsapp) {
     return res.status(400).json({ error: 'Preencha todos os campos obrigatórios' });
@@ -702,6 +763,7 @@ app.post('/api/public-indicacao', (req, res) => {
   }
   leads.push(lead);
   writeStore('leads', leads);
+  publicRateHit(ip);
 
   res.json({ ok: true, link: link, tracking: tracking });
 });
@@ -887,6 +949,16 @@ app.post('/api/restore', (req, res) => {
   if (data.archived) writeStore('archived', data.archived);
   if (data.config) writeObj('config', data.config);
   if (data.prefs) writeObj('prefs', data.prefs);
+  if (data.users && Array.isArray(data.users) && data.users.length > 0) {
+    const existing = readStore('users');
+    const merged = [...existing];
+    for (const u of data.users) {
+      const idx = merged.findIndex(x => x.id === u.id);
+      if (idx !== -1) { merged[idx] = { ...merged[idx], ...u }; }
+      else { merged.push(u); }
+    }
+    writeStore('users', merged);
+  }
   res.json({ ok: true });
 });
 
@@ -908,7 +980,7 @@ app.post('/api/campanha/login', (req, res) => {
     const cCpf = normalizeDigits(c.cpf);
     if (cCpf && cCpf === cleanInput) return true;
     const cPhone = normalizeDigits(c.whatsapp || c.telefone || c.celular || c.phone);
-    if (cPhone && (cPhone === cleanInput || cPhone.endsWith(cleanInput) || cleanInput.endsWith(cPhone))) return true;
+    if (cPhone && cPhone === cleanInput) return true;
     return false;
   });
   if (!client) return res.status(404).json({ error: 'Participante não encontrado. Cadastre-se abaixo.' });
@@ -921,7 +993,7 @@ app.post('/api/campanha/login', (req, res) => {
     const lNum = normalizeDigits(l.cliente_numero || l.clienteNumero || l.whatsapp || l.telefone);
     const lNome = String(l.cliente_nome || l.clienteNome || '').trim().toUpperCase();
     const cliNome = String(client.nome || '').trim().toUpperCase();
-    return (lCpf && lCpf === cleanInput) || (lNum && (lNum === cleanInput || lNum.endsWith(cleanInput) || cleanInput.endsWith(lNum))) || (lNome && lNome === cliNome);
+    return (lCpf && lCpf === cleanInput) || (lNum && lNum === cleanInput) || (lNome && lNome === cliNome);
   });
   function mapStatus(colId) {
     const name = (colMap[colId] || colId || '').toLowerCase();
@@ -1008,7 +1080,7 @@ app.post('/api/campanha/auto-login', (req, res) => {
     const cCpf = normalizeDigits(c.cpf);
     if (cCpf && cCpf === cleanInput) return true;
     const cPhone = normalizeDigits(c.whatsapp || c.telefone || c.celular || c.phone);
-    if (cPhone && (cPhone === cleanInput || cPhone.endsWith(cleanInput) || cleanInput.endsWith(cPhone))) return true;
+    if (cPhone && cPhone === cleanInput) return true;
     return false;
   });
   if (!client) return res.status(404).json({ error: 'Participante não encontrado. Cadastre-se abaixo.' });

@@ -23,11 +23,14 @@
       --text-secondary: #94a3b8;
       --accent-color: #3b82f6;
       --btn-text-color: #ffffff;
+      --border-color: rgba(255, 255, 255, 0.1);
+      --button-color: #3b82f6;
       --radius-lg: 16px;
       --radius-md: 12px;
       --radius-sm: 8px;
     }
   </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' https://fonts.gstatic.com;">
   <script>
     /* Load cached prefs synchronously to prevent F5 flicker */
     (function(){
@@ -41,7 +44,7 @@
         if (c.bgImage) {
           document.addEventListener('DOMContentLoaded', function() {
             var bg = document.getElementById('page-bg-image');
-            if (bg) bg.style.backgroundImage = 'url(' + c.bgImage + ')';
+            if (bg) bg.style.backgroundImage = 'url("' + c.bgImage.replace(/"/g, '\\"') + '")';
           });
         }
       } catch(e) {}
@@ -501,7 +504,7 @@
           <button type="button" class="tab-btn" id="tab-non-client" onclick="switchTab(false)">Não sou Cliente</button>
         </div>
 
-        <form id="referral-form" onsubmit="submitForm(event)">
+        <form id="referral-form" onsubmit="submitForm(event)" novalidate>
           <!-- Client: CPF Field (only for client tab) -->
           <div class="form-group" id="cpf-group">
             <label for="indicator-cpf">Seu CPF ou CNPJ</label>
@@ -522,13 +525,13 @@
 
           <!-- Lead Name -->
           <div class="form-group">
-            <label for="lead-name">Nome de quem vai indicar</label>
+            <label for="lead-name">Nome de quem você vai indicar</label>
             <input type="text" id="lead-name" class="form-control" placeholder="" required style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" disabled>
           </div>
 
           <!-- Lead WhatsApp -->
           <div class="form-group">
-            <label for="lead-whatsapp">WhatsApp de quem vai indicar</label>
+            <label for="lead-whatsapp">WhatsApp de quem você vai indicar</label>
             <input type="text" id="lead-whatsapp" class="form-control" placeholder="" oninput="maskPhone(this)" maxlength="15" required disabled>
           </div>
 
@@ -563,14 +566,14 @@
         <span class="success-icon">🎉</span>
         <div class="success-title" id="success-title-text">Indicação Realizada!</div>
         <div class="success-message" id="success-msg-text">
-          Compartilhe o contato da MUNDONET pra pessoa que você indicou, poder contratar agora mesmo!
+          Compartilhe o contato da MUNDONET para a pessoa que você indicou poder contratar agora mesmo!
         </div>
         <div class="success-buttons" id="success-buttons" style="display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap;">
-          <a href="#" id="btn-whatsapp" class="success-social-btn" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;background:#25D366;color:#fff;font-weight:700;font-size:14px;text-decoration:none;transition:transform .15s;">
+          <a href="javascript:void(0)" id="btn-whatsapp" class="success-social-btn" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;background:#25D366;color:#fff;font-weight:700;font-size:14px;text-decoration:none;transition:transform .15s;">
             <svg viewBox="0 0 24 24" fill="#fff" width="20" height="20"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
             WhatsApp
           </a>
-          <a href="#" id="btn-instagram" class="success-social-btn" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;font-weight:700;font-size:14px;text-decoration:none;transition:transform .15s;">
+          <a href="javascript:void(0)" id="btn-instagram" class="success-social-btn" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;font-weight:700;font-size:14px;text-decoration:none;transition:transform .15s;">
             <svg viewBox="0 0 24 24" fill="#fff" width="20" height="20"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
             Instagram
           </a>
@@ -592,6 +595,8 @@
   <script>
     let isClientMode = true;
     let clientValidated = false;
+    let cpfDebounceTimer = null;
+    let whatsappDebounceTimer = null;
 
     // CPF Mask
     function maskCPF(input) {
@@ -795,13 +800,43 @@
     }
 
     function togglePixDropdown() {
-      document.getElementById('pix-dropdown').classList.toggle('open');
+      const dd = document.getElementById('pix-dropdown');
+      const wasOpen = dd.classList.contains('open');
+      dd.classList.toggle('open');
+      if (!wasOpen) {
+        const firstItem = dd.querySelector('.pix-dropdown-item');
+        if (firstItem) firstItem.focus();
+      }
     }
 
     document.addEventListener('click', function(e) {
       const dd = document.getElementById('pix-dropdown');
       if (dd && !dd.contains(e.target)) {
         dd.classList.remove('open');
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      const dd = document.getElementById('pix-dropdown');
+      if (!dd || !dd.classList.contains('open')) return;
+      const items = Array.from(dd.querySelectorAll('.pix-dropdown-item'));
+      const idx = items.findIndex(el => el === document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = items[(idx + 1) % items.length];
+        next.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = items[(idx - 1 + items.length) % items.length];
+        prev.focus();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (document.activeElement.classList.contains('pix-dropdown-item')) {
+          document.activeElement.click();
+        }
+      } else if (e.key === 'Escape') {
+        dd.classList.remove('open');
+        document.getElementById('pix-dropdown-btn').focus();
       }
     });
 
@@ -918,11 +953,11 @@
         }
         const whatsapp = prefs.pageIndiqueWhatsapp || prefs.page_indique_whatsapp;
         if (whatsapp) {
-          document.getElementById('btn-whatsapp').href = whatsapp;
+          document.getElementById('btn-whatsapp').onclick = function() { window.open(whatsapp, '_blank'); };
         }
         const instagram = prefs.pageIndiqueInstagram || prefs.page_indique_instagram;
         if (instagram) {
-          document.getElementById('btn-instagram').href = instagram;
+          document.getElementById('btn-instagram').onclick = function() { window.open(instagram, '_blank'); };
         }
         const bgColor = prefs.pageIndiqueBgColor || prefs.page_indique_bg_color;
         if (bgColor) {
@@ -940,14 +975,18 @@
         const logoWrapper = document.getElementById('logo-wrapper');
         const logoUrl = prefs.pageIndiqueLogo || prefs.page_indique_logo;
         if (logoUrl) {
-          logoWrapper.innerHTML = `<img src="${logoUrl}" alt="Logo">`;
+          logoWrapper.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = logoUrl;
+          img.alt = 'Logo';
+          logoWrapper.appendChild(img);
         } else if (prefs.nome) {
           document.getElementById('logo-fallback-text').textContent = prefs.nome.charAt(0);
         }
 
         const bgImgUrl = prefs.pageIndiqueBgImage || prefs.page_indique_bg_image;
         if (bgImgUrl) {
-          document.getElementById('page-bg-image').style.backgroundImage = `url(${bgImgUrl})`;
+          document.getElementById('page-bg-image').style.backgroundImage = 'url("' + bgImgUrl.replace(/"/g, '\\"') + '")';
         }
 
         const footer = prefs.pageIndiqueFooter || prefs.page_indique_footer;
@@ -971,6 +1010,50 @@
       const leadWhatsapp = document.getElementById('lead-whatsapp').value.trim();
       const clientPix = document.getElementById('indicator-pix').value.trim();
       const clientCPF = isClientMode ? document.getElementById('indicator-cpf').value.replace(/\D/g, '') : '';
+
+      // Client-side validation
+      if (isClientMode && !clientValidated) {
+        errorBox.textContent = 'CPF/CNPJ não validado. Verifique seu CPF/CNPJ.';
+        errorBox.style.display = 'block';
+        return;
+      }
+      if (!clientName || clientName.length < 2) {
+        errorBox.textContent = 'Nome do indicador é obrigatório.';
+        errorBox.style.display = 'block';
+        return;
+      }
+      if (!leadName || leadName.length < 2) {
+        errorBox.textContent = 'Nome do indicado é obrigatório.';
+        errorBox.style.display = 'block';
+        return;
+      }
+      const leadWpDigits = leadWhatsapp.replace(/\D/g, '');
+      if (!leadWhatsapp || leadWpDigits.length < 10) {
+        errorBox.textContent = 'WhatsApp do indicado inválido (mínimo 10 dígitos).';
+        errorBox.style.display = 'block';
+        return;
+      }
+      if (!isClientMode) {
+        const pixValue = document.getElementById('indicator-pix').value.trim();
+        if (!pixValue) {
+          errorBox.textContent = 'Chave PIX é obrigatória.';
+          errorBox.style.display = 'block';
+          return;
+        }
+        if (pixType === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById('indicator-pix').value.trim())) {
+          errorBox.textContent = 'E-mail inválido.';
+          errorBox.style.display = 'block';
+          return;
+        }
+        if (pixType === 'cpfcnpj') {
+          const pixDigits = document.getElementById('indicator-pix').value.replace(/\D/g, '');
+          if (pixDigits.length !== 11 && pixDigits.length !== 14) {
+            errorBox.textContent = 'CPF (11 dígitos) ou CNPJ (14 dígitos) inválido.';
+            errorBox.style.display = 'block';
+            return;
+          }
+        }
+      }
 
       const btnSubmit = document.getElementById('btn-submit');
       const btnSpinner = document.getElementById('btn-spinner');
@@ -1002,6 +1085,10 @@
 
         document.getElementById('form-screen').style.display = 'none';
         document.getElementById('success-screen').style.display = 'block';
+        setTimeout(() => {
+          const focusTarget = document.getElementById('btn-whatsapp') || document.getElementById('btn-instagram') || document.getElementById('success-screen');
+          if (focusTarget) focusTarget.focus();
+        }, 50);
 
       } catch (err) {
         console.error(err);
