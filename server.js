@@ -832,8 +832,9 @@ app.get('/api/clients/fetch-ixc', async (req, res) => {
             whatsapp: c.whatsapp || c.telefone || c.celular || c.phone || '',
             link_indicacao: '',
             editado: false
-          });
-        });
+});
+  campanhaRateHit(ip);
+});
       }
       hasMore = items.length === 100;
       page++;
@@ -969,9 +970,26 @@ function normalizeDigits(str) {
   return d;
 }
 
+// ---------- RATE LIMITING for Campanha APIs ----------
+const campanhaRateLimit = new Map();
+function campanhaRateCheck(ip) {
+  const now = Date.now();
+  const hits = campanhaRateLimit.get(ip) || [];
+  const recent = hits.filter(t => now - t < 60 * 60 * 1000);
+  campanhaRateLimit.set(ip, recent);
+  return recent.length < 30; // 30 req/hour per IP
+}
+function campanhaRateHit(ip) {
+  const hits = campanhaRateLimit.get(ip) || [];
+  hits.push(Date.now());
+  campanhaRateLimit.set(ip, hits);
+}
+
 // ---------- CAMPANHA ----------
 // Public campanha APIs (no auth required)
 app.post('/api/campanha/login', (req, res) => {
+  const ip = req.ip;
+  if (!campanhaRateCheck(ip)) return res.status(429).json({ error: 'Muitas requisições. Tente novamente mais tarde.' });
   const { cpf } = req.body || {};
   if (!cpf) return res.status(400).json({ error: 'CPF, CNPJ ou celular obrigatório' });
   const cleanInput = normalizeDigits(cpf);
@@ -1072,6 +1090,8 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
 });
 
 app.post('/api/campanha/auto-login', (req, res) => {
+  const ip = req.ip;
+  if (!campanhaRateCheck(ip)) return res.status(429).json({ error: 'Muitas requisições. Tente novamente mais tarde.' });
   const { cpf } = req.body || {};
   if (!cpf) return res.status(400).json({ error: 'CPF ou celular obrigatório' });
   const cleanInput = normalizeDigits(cpf);
@@ -1089,6 +1109,7 @@ app.post('/api/campanha/auto-login', (req, res) => {
     nome: client.nome || client.razao_social || 'Participante',
     cpf: cleanInput
   });
+  campanhaRateHit(ip);
 });
 
 app.post('/api/campanha/cadastro', (req, res) => {
