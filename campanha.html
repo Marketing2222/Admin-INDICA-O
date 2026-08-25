@@ -13,6 +13,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    /* Load cached favicon synchronously to prevent flicker */
+    (function(){
+      try {
+        var c = JSON.parse(localStorage.getItem('indique_prefs_cache') || 'null');
+        if (!c || !c.pageIndiqueFavicon) return;
+        var link = document.querySelector("link[rel*='icon']");
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'icon';
+          document.head.appendChild(link);
+        }
+        link.href = c.pageIndiqueFavicon;
+      } catch(e) {}
+    })();
+  </script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; touch-action: manipulation; }
     html { scroll-behavior: auto !important; overflow-x: hidden; }
@@ -1217,6 +1233,17 @@
           img2.alt = 'Logo';
           img2.style.cssText = 'height:36px;object-fit:contain';
           footerLogo.appendChild(img2);
+        }
+
+        // Favicon
+        if (cp.pageIndiqueFavicon) {
+          let link = document.querySelector("link[rel*='icon']");
+          if (!link) {
+            link = document.createElement('link');
+            link.rel = 'icon';
+            document.head.appendChild(link);
+          }
+          link.href = cp.pageIndiqueFavicon;
         }
 
         // Footer background

@@ -2163,6 +2163,17 @@
       </div>
     </div>
     <div class="form-group" style="margin-bottom:12px">
+      <label class="form-label">Favicon da Campanha (Opcional)</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div id="iqp-favicon-preview" style="width:32px;height:32px;border-radius:4px;background:var(--bg-elevated);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;overflow:hidden">🌐</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn btn-ghost" onclick="document.getElementById('iqp-favicon-file').click()" style="font-size:12px;padding:7px 12px">📤 Upload</button>
+          <input type="file" id="iqp-favicon-file" accept="image/*" style="display:none" onchange="handleIqpFaviconUpload(this)">
+          <button class="btn btn-danger" onclick="removeIqpFavicon()" style="font-size:11px;padding:6px 10px;display:none" id="iqp-favicon-remove-btn">🗑</button>
+        </div>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Imagem de fundo (Opcional)</label>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="btn btn-ghost" onclick="document.getElementById('iqp-bg-file').click()" style="font-size:12px;padding:8px 14px">📤 Upload de fundo</button>
@@ -5107,6 +5118,11 @@ function openPanelIndiquePage(){
   const iqpIconRm=document.getElementById('iqp-icon-remove-btn');
   if(iqpIcon){ iqpIconPrev.innerHTML='<img src="'+iqpIcon+'" style="width:100%;height:100%;object-fit:cover">'; iqpIconRm.style.display='inline-block'; }
   else { iqpIconPrev.textContent='🌐'; iqpIconRm.style.display='none'; }
+  const iqpFav=prefs.pageIndiqueFavicon||'';
+  const iqpFavPrev=document.getElementById('iqp-favicon-preview');
+  const iqpFavRm=document.getElementById('iqp-favicon-remove-btn');
+  if(iqpFav){ iqpFavPrev.innerHTML='<img src="'+iqpFav+'" style="width:100%;height:100%;object-fit:cover">'; iqpFavRm.style.display='inline-block'; }
+  else { iqpFavPrev.textContent='🌐'; iqpFavRm.style.display='none'; }
   document.getElementById('panel-indique-page').classList.add('open');
 }
 function closePanelIndiquePage(){ document.getElementById('panel-indique-page').classList.remove('open'); }
@@ -5123,6 +5139,7 @@ async function saveIndiquePage(){
   state.prefs.pageIndiqueBtnColor=document.getElementById('iqp-btn-color').value;
   state.prefs.pageIndiqueTextColor=document.getElementById('iqp-text-color').value;
   if(state.prefs.pageIndiqueIcon===undefined) state.prefs.pageIndiqueIcon=state.prefs.pageIndiqueIcon||'';
+  state.prefs.pageIndiqueFavicon=state.prefs.pageIndiqueFavicon||'';
   try { await api('PUT','/api/prefs',state.prefs); } catch(ex) { toast('Erro: '+ex.message,'error'); }
   applyIndiqueBtnIcon();
   closePanelIndiquePage();
@@ -5159,6 +5176,23 @@ function removeIqpBg(){
   state.prefs=state.prefs||{}; delete state.prefs.pageIndiqueBgImage;
   document.getElementById('iqp-bg-preview').style.display='none';
   document.getElementById('iqp-bg-remove-btn').style.display='none';
+}
+function handleIqpFaviconUpload(input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    state.prefs=state.prefs||{};
+    state.prefs.pageIndiqueFavicon=e.target.result;
+    const preview=document.getElementById('iqp-favicon-preview');
+    preview.innerHTML='<img src="'+e.target.result+'" style="width:100%;height:100%;object-fit:cover">';
+    document.getElementById('iqp-favicon-remove-btn').style.display='inline-block';
+  };
+  reader.readAsDataURL(file);
+}
+function removeIqpFavicon(){
+  state.prefs=state.prefs||{}; delete state.prefs.pageIndiqueFavicon;
+  document.getElementById('iqp-favicon-preview').textContent='🌐';
+  document.getElementById('iqp-favicon-remove-btn').style.display='none';
 }
 function handleIqpIconUpload(input){
   const file=input.files[0]; if(!file) return;

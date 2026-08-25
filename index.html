@@ -47,6 +47,15 @@
             if (bg) bg.style.backgroundImage = 'url("' + c.bgImage.replace(/"/g, '\\"') + '")';
           });
         }
+        if (c.pageIndiqueFavicon) {
+          var link = document.querySelector("link[rel*='icon']");
+          if (!link) {
+            link = document.createElement('link');
+            link.rel = 'icon';
+            document.head.appendChild(link);
+          }
+          link.href = c.pageIndiqueFavicon;
+        }
       } catch(e) {}
     })();
   </script>
@@ -930,7 +939,8 @@
             bgColor: prefs.pageIndiqueBgColor || prefs.page_indique_bg_color || '',
             btnColor: prefs.pageIndiqueBtnColor || prefs.page_indique_btn_color || '',
             textColor: prefs.pageIndiqueTextColor || prefs.page_indique_text_color || '',
-            bgImage: prefs.pageIndiqueBgImage || prefs.page_indique_bg_image || ''
+            bgImage: prefs.pageIndiqueBgImage || prefs.page_indique_bg_image || '',
+            pageIndiqueFavicon: prefs.pageIndiqueFavicon || prefs.page_indique_favicon || ''
           }));
         } catch(e) {}
 
@@ -982,6 +992,17 @@
           logoWrapper.appendChild(img);
         } else if (prefs.nome) {
           document.getElementById('logo-fallback-text').textContent = prefs.nome.charAt(0);
+        }
+
+        const faviconUrl = prefs.pageIndiqueFavicon || prefs.page_indique_favicon;
+        if (faviconUrl) {
+          let link = document.querySelector("link[rel*='icon']");
+          if (!link) {
+            link = document.createElement('link');
+            link.rel = 'icon';
+            document.head.appendChild(link);
+          }
+          link.href = faviconUrl;
         }
 
         const bgImgUrl = prefs.pageIndiqueBgImage || prefs.page_indique_bg_image;
