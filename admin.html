@@ -5404,9 +5404,16 @@ function renderAcmpFaqList(faqs){
   (faqs||[]).forEach((f,i)=>{
     const row=document.createElement('div');
     row.style.cssText='display:flex;gap:6px;align-items:center;margin-bottom:6px';
-    row.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:2px">'+escHtml(f.q)+'</div><div style="font-size:10px;color:var(--text-muted)">'+escHtml(f.a)+'</div></div><button class="btn btn-danger" onclick="removeAcmpFaq('+i+')" style="font-size:10px;padding:4px 8px">🗑</button>';
+    const isFirst=i===0, isLast=i===(faqs||[]).length-1;
+    row.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:2px">'+escHtml(f.q)+'</div><div style="font-size:10px;color:var(--text-muted)">'+escHtml(f.a)+'</div></div><button class="btn btn-ghost" onclick="moveAcmpFaq('+i+',-1)" style="font-size:10px;padding:4px 6px;opacity:'+(isFirst?0.3:1)+'" title="Mover pra cima">▲</button><button class="btn btn-ghost" onclick="moveAcmpFaq('+i+',1)" style="font-size:10px;padding:4px 6px;opacity:'+(isLast?0.3:1)+'" title="Mover pra baixo">▼</button><button class="btn btn-danger" onclick="removeAcmpFaq('+i+')" style="font-size:10px;padding:4px 8px">🗑</button>';
     el.appendChild(row);
   });
+}
+function moveAcmpFaq(i,dir){
+  const faqs=state.prefs.campanha.faq; if(!faqs) return;
+  const j=i+dir; if(j<0||j>=faqs.length) return;
+  [faqs[i],faqs[j]]=[faqs[j],faqs[i]];
+  renderAcmpFaqList(faqs);
 }
 function addAcmpFaq(){
   const q=document.getElementById('acmp-faq-q').value.trim();
