@@ -64,23 +64,16 @@
 
     /* ===== HEADER ===== */
     .cam-header {
-      background: transparent;
-      padding: 16px 24px;
+      background: #fff;
+      padding: 14px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       position: sticky;
       top: 0;
       z-index: 100;
-      transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
-      border-bottom: 1px solid transparent;
-    }
-    .cam-header.scrolled {
-      background: rgba(255,255,255,0.97);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(0,0,0,0.06);
-      box-shadow: 0 1px 12px rgba(0,0,0,0.06);
-      padding: 10px 24px;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 8px rgba(0,0,0,0.04);
     }
     .cam-header-left {
       display: flex;
@@ -91,57 +84,44 @@
     .cam-header-logo {
       height: 36px;
       object-fit: contain;
-      transition: height 0.35s ease;
-    }
-    .cam-header.scrolled .cam-header-logo {
-      height: 28px;
     }
     .cam-header-logo-fallback {
       font-size: 18px;
       font-weight: 900;
       color: var(--primary);
-      transition: font-size 0.35s ease;
-    }
-    .cam-header.scrolled .cam-header-logo-fallback {
-      font-size: 15px;
     }
     .cam-header-text {
       display: flex;
       flex-direction: column;
       gap: 1px;
-      transition: opacity 0.3s;
     }
     .cam-header-title {
       font-size: 15px;
       font-weight: 800;
-      color: #fff;
-      letter-spacing: -0.01em;
-      transition: color 0.35s ease;
-      white-space: nowrap;
-    }
-    .cam-header.scrolled .cam-header-title {
       color: #1e293b;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
     }
     .cam-header-countdown {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      font-weight: 700;
-      color: rgba(255,255,255,0.85);
-      transition: color 0.35s ease;
-    }
-    .cam-header.scrolled .cam-header-countdown {
-      color: #64748b;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--primary);
+      flex-shrink: 0;
     }
     .cam-header-countdown-icon {
-      font-size: 13px;
+      font-size: 20px;
+    }
+    .cam-header-countdown-text {
+      white-space: nowrap;
     }
     @media (max-width: 600px) {
-      .cam-header { padding: 12px 16px; }
-      .cam-header.scrolled { padding: 8px 16px; }
+      .cam-header { padding: 10px 16px; }
       .cam-header-title { font-size: 13px; }
-      .cam-header-countdown { font-size: 11px; }
+      .cam-header-countdown { font-size: 12px; }
+      .cam-header-countdown-icon { font-size: 16px; }
     }
 
     /* ===== HERO BANNER ===== */
@@ -947,11 +927,11 @@
       </div>
       <div class="cam-header-text">
         <div class="cam-header-title" id="cam-header-title"></div>
-        <div class="cam-header-countdown" id="cam-header-countdown" style="display:none">
-          <span class="cam-header-countdown-icon">⏳</span>
-          <span id="cam-header-countdown-text"></span>
-        </div>
       </div>
+    </div>
+    <div class="cam-header-countdown" id="cam-header-countdown" style="display:none">
+      <span class="cam-header-countdown-icon">⏳</span>
+      <span class="cam-header-countdown-text" id="cam-header-countdown-text"></span>
     </div>
   </header>
 
@@ -1822,14 +1802,6 @@
     loadCampanhaPrefs().then(() => {
       initScrollReveal();
       wrapTableOverflow();
-      // Header scroll effect
-      var hdr = document.getElementById('cam-header');
-      if (hdr) {
-        window.addEventListener('scroll', function() {
-          if (window.scrollY > 80) hdr.classList.add('scrolled');
-          else hdr.classList.remove('scrolled');
-        }, { passive: true });
-      }
       const savedCpf = getSession();
       if (savedCpf) {
         fetch('/api/campanha/login', {
