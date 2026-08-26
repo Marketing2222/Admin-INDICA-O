@@ -593,9 +593,8 @@
     /* ===== FOOTER ===== */
     .cam-footer {
       background: var(--footer-bg, #f8fafc);
-      color: #475569;
+      color: var(--footer-text-color, #475569);
       padding: 32px 20px 20px;
-      border-top: 1px solid #e2e8f0;
     }
     .cam-footer-inner {
       max-width: 1100px;
@@ -612,11 +611,12 @@
       flex-shrink: 0;
     }
     .cam-footer-logo {
-      height: 32px;
+      height: 48px;
+      max-width: 200px;
       object-fit: contain;
     }
     .cam-footer-logo-fallback {
-      font-size: 18px;
+      font-size: 22px;
       font-weight: 900;
       color: var(--primary);
     }
@@ -630,7 +630,7 @@
     .cam-footer-social-label {
       font-size: 12px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--footer-label-color, #64748b);
       letter-spacing: 0.02em;
     }
     .cam-footer-social {
@@ -642,11 +642,11 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: #e2e8f0;
+      background: var(--footer-social-bg, #e2e8f0);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #475569;
+      color: var(--footer-social-color, #475569);
       text-decoration: none;
       font-size: 16px;
       transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
@@ -661,7 +661,7 @@
       text-align: right;
     }
     .cam-footer-right a {
-      color: #475569;
+      color: var(--footer-text-color, #475569);
       text-decoration: none;
       font-size: 13px;
       font-weight: 500;
@@ -671,21 +671,19 @@
     .cam-footer-phone {
       font-size: 14px;
       font-weight: 700;
-      color: #1e293b;
+      color: var(--footer-phone-color, #1e293b);
     }
     .cam-footer-site {
       font-size: 13px;
-      color: #64748b;
+      color: var(--footer-text-color, #64748b);
       text-decoration: underline;
       text-underline-offset: 2px;
     }
     .cam-footer-copy {
       text-align: center;
       font-size: 12px;
-      color: #94a3b8;
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid #e2e8f0;
+      color: var(--footer-copy-color, #94a3b8);
+      margin-top: 16px;
       max-width: 1100px;
       margin-left: auto;
       margin-right: auto;
@@ -811,7 +809,7 @@
     .cam-sorte-num { transition: transform 0.2s ease, background 0.2s ease; }
     .cam-sorte-num:hover { transform: scale(1.1); background: rgba(255,255,255,0.25); }
     .cam-footer-social a { transition: all 0.25s cubic-bezier(0.4,0,0.2,1); }
-    .cam-footer-social a:hover { transform: translateY(-3px) scale(1.1); background: rgba(255,255,255,0.2); color: #f8fafc; }
+    .cam-footer-social a:hover { transform: translateY(-3px) scale(1.1); }
     .cam-header-btn { transition: all 0.25s ease; }
     .cam-header-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(29,78,216,0.3); }
     .cam-ind-status { transition: transform 0.15s ease; }
@@ -1554,7 +1552,7 @@
           const img2 = document.createElement('img');
           img2.src = cp.logoImage;
           img2.alt = 'Logo';
-          img2.style.cssText = 'height:36px;object-fit:contain';
+          img2.className = 'cam-footer-logo';
           footerLogo.appendChild(img2);
         }
 
@@ -1569,8 +1567,16 @@
           link.href = cp.pageIndiqueFavicon;
         }
 
-        // Footer background
+        // Footer colors
         if (cp.footerBg) document.documentElement.style.setProperty('--footer-bg', cp.footerBg);
+        if (cp.footerTextColor) {
+          document.documentElement.style.setProperty('--footer-text-color', cp.footerTextColor);
+          document.documentElement.style.setProperty('--footer-label-color', cp.footerTextColor);
+          document.documentElement.style.setProperty('--footer-phone-color', cp.footerTextColor);
+          document.documentElement.style.setProperty('--footer-copy-color', cp.footerTextColor);
+          document.documentElement.style.setProperty('--footer-social-bg', cp.footerTextColor + '18');
+          document.documentElement.style.setProperty('--footer-social-color', cp.footerTextColor);
+        }
 
         // Section visibility (per PC/mobile)
         const vis = cp.visibility || {};

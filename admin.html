@@ -2333,6 +2333,14 @@
     <!-- RODAPÉ -->
     <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border)">Rodapé</p>
     <div class="form-group" style="margin-bottom:8px">
+      <label class="form-label">Cor de fundo do rodapé</label>
+      <input type="color" id="acmp-footer-bg" value="#f8fafc" style="width:100%;height:32px;border:none;border-radius:6px;cursor:pointer;background:transparent">
+    </div>
+    <div class="form-group" style="margin-bottom:8px">
+      <label class="form-label">Cor do texto do rodapé</label>
+      <input type="color" id="acmp-footer-text-color" value="#475569" style="width:100%;height:32px;border:none;border-radius:6px;cursor:pointer;background:transparent">
+    </div>
+    <div class="form-group" style="margin-bottom:8px">
       <label class="form-label">Telefone / WhatsApp</label>
       <input type="text" id="acmp-footer-phone" class="form-control" placeholder="(11) 99999-9999" oninput="maskPhone(this)">
     </div>
@@ -5500,6 +5508,8 @@ function openPanelAdminCampanha(){
   document.getElementById('acmp-footer-google').value=cp.footerGoogle||'';
   document.getElementById('acmp-footer-site').value=cp.footerSite||'';
   document.getElementById('acmp-footer-copy').value=cp.footerCopy||'';
+  document.getElementById('acmp-footer-bg').value=cp.footerBg||'#f8fafc';
+  document.getElementById('acmp-footer-text-color').value=cp.footerTextColor||'#475569';
   document.getElementById('acmp-primary-color').value=cp.primaryColor||'#1d4ed8';
   document.getElementById('acmp-bg-color').value=cp.bgColor||'#ffffff';
   document.getElementById('acmp-text-color2').value=cp.textColor||'#1e293b';
@@ -5689,6 +5699,8 @@ async function saveAdminCampanha(){
   cp.footerGoogle=document.getElementById('acmp-footer-google').value.trim();
   cp.footerSite=document.getElementById('acmp-footer-site').value.trim();
   cp.footerCopy=document.getElementById('acmp-footer-copy').value.trim();
+  cp.footerBg=document.getElementById('acmp-footer-bg').value;
+  cp.footerTextColor=document.getElementById('acmp-footer-text-color').value;
   cp.primaryColor=document.getElementById('acmp-primary-color').value;
   cp.bgColor=document.getElementById('acmp-bg-color').value;
   cp.textColor=document.getElementById('acmp-text-color2').value;
