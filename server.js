@@ -986,10 +986,33 @@ function campanhaRateHit(ip) {
 }
 
 // ---------- CAMPANHA ----------
+function checkCampanhaAccess() {
+  const prefs = readStore('prefs');
+  const cp = (prefs.campanha || {});
+  const status = cp.campanhaStatus || 'ativa';
+  const today = new Date().toISOString().slice(0, 10);
+  if (status === 'pausada') return { error: 'Campanha pausada no momento.', code: 'pausada' };
+  if (status === 'finalizada') return { error: 'Campanha encerrada. Obrigado por participar!', code: 'finalizada' };
+  if (status === 'aguardando') {
+    if (cp.campanhaDataInicio && today < cp.campanhaDataInicio) {
+      const parts = cp.campanhaDataInicio.split('-');
+      const dataFmt = parts[2] + '/' + parts[1] + '/' + parts[0];
+      return { error: 'A campanha começa em ' + dataFmt + '.', code: 'aguardando', dataInicio: cp.campanhaDataInicio };
+    }
+  }
+  if (cp.campanhaDataFim && today > cp.campanhaDataFim) {
+    const parts = cp.campanhaDataFim.split('-');
+    const dataFmt = parts[2] + '/' + parts[1] + '/' + parts[0];
+    return { error: 'Campanha encerrada em ' + dataFmt + '. Obrigado por participar!', code: 'finalizada' };
+  }
+  return null;
+}
 // Public campanha APIs (no auth required)
 app.post('/api/campanha/login', (req, res) => {
   const ip = req.ip;
   if (!campanhaRateCheck(ip)) return res.status(429).json({ error: 'Muitas requisições. Tente novamente mais tarde.' });
+  const accessErr = checkCampanhaAccess();
+  if (accessErr) return res.status(403).json(accessErr);
   const { cpf } = req.body || {};
   if (!cpf) return res.status(400).json({ error: 'CPF, CNPJ ou celular obrigatório' });
   const cleanInput = normalizeDigits(cpf);
@@ -1002,6 +1025,7 @@ app.post('/api/campanha/login', (req, res) => {
     return false;
   });
   if (!client) return res.status(404).json({ error: 'Participante não encontrado. Cadastre-se abaixo.' });
+  if (client.campanha_bloqueado) return res.status(403).json({ error: 'Você não está autorizado a participar desta campanha.', code: 'bloqueado' });
   const leads = readStore('leads');
   const columns = readStore('columns');
   const colMap = {};
@@ -1092,6 +1116,8 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
 app.post('/api/campanha/auto-login', (req, res) => {
   const ip = req.ip;
   if (!campanhaRateCheck(ip)) return res.status(429).json({ error: 'Muitas requisições. Tente novamente mais tarde.' });
+  const accessErr = checkCampanhaAccess();
+  if (accessErr) return res.status(403).json(accessErr);
   const { cpf } = req.body || {};
   if (!cpf) return res.status(400).json({ error: 'CPF ou celular obrigatório' });
   const cleanInput = normalizeDigits(cpf);
@@ -1104,6 +1130,7 @@ app.post('/api/campanha/auto-login', (req, res) => {
     return false;
   });
   if (!client) return res.status(404).json({ error: 'Participante não encontrado. Cadastre-se abaixo.' });
+  if (client.campanha_bloqueado) return res.status(403).json({ error: 'Você não está autorizado a participar desta campanha.', code: 'bloqueado' });
   res.json({
     id: client.id,
     nome: client.nome || client.razao_social || 'Participante',
@@ -1113,6 +1140,8 @@ app.post('/api/campanha/auto-login', (req, res) => {
 });
 
 app.post('/api/campanha/cadastro', (req, res) => {
+  const accessErr = checkCampanhaAccess();
+  if (accessErr) return res.status(403).json(accessErr);
   const { nome, cpf, whatsapp } = req.body || {};
   if (!nome || !cpf || !whatsapp) return res.status(400).json({ error: 'Nome, CPF e WhatsApp obrigatórios' });
   const cleanCpf = String(cpf).replace(/\D/g, '');

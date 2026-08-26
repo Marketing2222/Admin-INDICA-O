@@ -1754,6 +1754,13 @@
       <label class="form-label">CPF/CNPJ</label>
       <input type="text" id="client-edit-cpf" class="form-control" oninput="maskCpfCnpj(this)" maxlength="18" placeholder="000.000.000-00">
     </div>
+    <div class="form-group" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)">
+        <input type="checkbox" id="client-edit-campanha-bloqueado" style="width:16px;height:16px;accent-color:#dc2626">
+        <span>Bloqueado da Campanha</span>
+      </label>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;margin-left:24px">Se marcado, o cliente não conseguirá acessar a campanha.</div>
+    </div>
   </div>
   <div class="client-edit-footer">
     <button class="btn btn-ghost" onclick="closeClientEdit()">Cancelar</button>
@@ -2216,6 +2223,31 @@
     <button class="clients-close" onclick="closePanelAdminCampanha()">✕</button>
   </div>
   <div style="flex:1;overflow-y:auto;padding:16px">
+    <!-- CONTROLE DA CAMPANHA -->
+    <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">⚡ Controle da Campanha</p>
+    <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:14px">
+      <div class="form-group" style="margin-bottom:10px">
+        <label class="form-label">Status</label>
+        <select id="acmp-status" class="form-control" style="padding:8px 12px;font-size:13px">
+          <option value="aguardando">Aguardando</option>
+          <option value="ativa">Ativa</option>
+          <option value="pausada">Pausada</option>
+          <option value="finalizada">Finalizada</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Data Início</label>
+          <input type="date" id="acmp-data-inicio" class="form-control" style="padding:8px 12px;font-size:13px">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Data Fim</label>
+          <input type="date" id="acmp-data-fim" class="form-control" style="padding:8px 12px;font-size:13px">
+        </div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">Se as datas estiverem vazias, a campanha começa/termina apenas pelo status.</div>
+    </div>
+
     <!-- SORTEIO -->
     <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Participantes do Sorteio</p>
     <button class="btn btn-ghost" onclick="openSorteioPanel()" style="width:100%;padding:12px;font-size:13px;font-weight:700;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;gap:8px">
@@ -4683,6 +4715,7 @@ function openClientEdit(id){
   document.getElementById('client-edit-nome').value=c.nome||'';
   document.getElementById('client-edit-whatsapp').value=c.whatsapp||'';
   document.getElementById('client-edit-cpf').value=c.cpf||'';
+  document.getElementById('client-edit-campanha-bloqueado').checked=!!c.campanha_bloqueado;
   const popup=document.getElementById('client-edit-popup');
   popup.classList.add('open');
   const rect=document.getElementById('clients-panel').getBoundingClientRect();
@@ -4699,6 +4732,7 @@ async function saveClientEdit(){
   c.nome=document.getElementById('client-edit-nome').value.trim();
   c.whatsapp=document.getElementById('client-edit-whatsapp').value.trim();
   c.cpf=document.getElementById('client-edit-cpf').value.trim();
+  c.campanha_bloqueado=document.getElementById('client-edit-campanha-bloqueado').checked;
   c.editado=true;
   try { await api('PUT',`/api/clients/${c.id}`,c); } catch(ex) { toast('Erro: '+ex.message,'error'); }
   closeClientEdit();
@@ -5426,8 +5460,11 @@ function removeAcmpFooterLink(i){
 function openPanelAdminCampanha(){
   const p=state.prefs||{};
   const cp=p.campanha||{};
-  // Garante que state.prefs.campanha existe para escritas posteriores
   if(!state.prefs.campanha) state.prefs.campanha={};
+  // Controle da Campanha
+  document.getElementById('acmp-status').value=cp.campanhaStatus||'aguardando';
+  document.getElementById('acmp-data-inicio').value=cp.campanhaDataInicio||'';
+  document.getElementById('acmp-data-fim').value=cp.campanhaDataFim||'';
   // Campaign page fields
   const logo=cp.logoImage||'';
   if(logo){ document.getElementById('acmp-logo-preview').innerHTML='<img src="'+logo+'" style="width:100%;height:100%;object-fit:cover">'; document.getElementById('acmp-logo-remove-btn').style.display='inline-block'; }
@@ -5629,6 +5666,10 @@ async function saveAdminCampanha(){
   state.prefs=state.prefs||{};
   state.prefs.campanha=state.prefs.campanha||{};
   const cp=state.prefs.campanha;
+  // Controle da Campanha
+  cp.campanhaStatus=document.getElementById('acmp-status').value;
+  cp.campanhaDataInicio=document.getElementById('acmp-data-inicio').value;
+  cp.campanhaDataFim=document.getElementById('acmp-data-fim').value;
   cp.logoImage=state.prefs.campanha.logoImage||'';
   cp.heroImage=state.prefs.campanha.heroImage||'';
   cp.stepsTitle=document.getElementById('acmp-steps-title').value.trim();

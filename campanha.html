@@ -298,6 +298,57 @@
       margin-bottom: 14px;
     }
 
+    /* Status screen */
+    .cam-status-card {
+      text-align: center;
+      padding: 48px 24px;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--card-shadow);
+      border: 1px solid var(--border);
+    }
+    .cam-status-icon {
+      font-size: 56px;
+      margin-bottom: 16px;
+      line-height: 1;
+    }
+    .cam-status-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .cam-status-msg {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .cam-status-countdown {
+      margin-top: 20px;
+      display: inline-flex;
+      gap: 12px;
+    }
+    .cam-status-countdown-item {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      min-width: 64px;
+    }
+    .cam-status-countdown-num {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1;
+    }
+    .cam-status-countdown-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
     /* Dashboard */
     .cam-dash-header {
       display: flex;
@@ -721,6 +772,19 @@
 
       <!-- Login / Dashboard -->
       <div>
+        <!-- STATUS SCREEN (hidden by default) -->
+        <div class="cam-status-card hidden" id="cam-status-screen">
+          <div class="cam-status-icon" id="cam-status-icon">🕐</div>
+          <div class="cam-status-title" id="cam-status-title">Campanha ainda não começou</div>
+          <div class="cam-status-msg" id="cam-status-msg"></div>
+          <div class="cam-status-countdown hidden" id="cam-status-countdown">
+            <div class="cam-status-countdown-item"><div class="cam-status-countdown-num" id="cam-cd-dias">0</div><div class="cam-status-countdown-label">Dias</div></div>
+            <div class="cam-status-countdown-item"><div class="cam-status-countdown-num" id="cam-cd-horas">0</div><div class="cam-status-countdown-label">Horas</div></div>
+            <div class="cam-status-countdown-item"><div class="cam-status-countdown-num" id="cam-cd-min">0</div><div class="cam-status-countdown-label">Min</div></div>
+            <div class="cam-status-countdown-item"><div class="cam-status-countdown-num" id="cam-cd-seg">0</div><div class="cam-status-countdown-label">Seg</div></div>
+          </div>
+        </div>
+
         <!-- LOGIN -->
         <div class="cam-login-card" id="cam-login-card">
           <div class="cam-login-title">Acesse seu painel</div>
@@ -890,6 +954,72 @@
       }
     });
 
+    // ===== STATUS SCREEN =====
+    let campanhaCdInterval = null;
+    function showStatusScreen(code, msg) {
+      document.getElementById('cam-login-card').style.display = 'none';
+      document.getElementById('cam-dashboard').classList.add('hidden');
+      document.getElementById('cam-status-screen').classList.remove('hidden');
+      const iconEl = document.getElementById('cam-status-icon');
+      const titleEl = document.getElementById('cam-status-title');
+      const msgEl = document.getElementById('cam-status-msg');
+      const cdEl = document.getElementById('cam-status-countdown');
+      if (code === 'bloqueado') {
+        iconEl.textContent = '🚫';
+        titleEl.textContent = 'Acesso não autorizado';
+        msgEl.textContent = msg || 'Você não está autorizado a participar desta campanha.';
+        cdEl.classList.add('hidden');
+      } else if (code === 'pausada') {
+        iconEl.textContent = '⏸️';
+        titleEl.textContent = 'Campanha pausada';
+        msgEl.textContent = msg || 'A campanha está pausada no momento. Aguarde reativação.';
+        cdEl.classList.add('hidden');
+      } else if (code === 'finalizada') {
+        iconEl.textContent = '🏁';
+        titleEl.textContent = 'Campanha encerrada';
+        msgEl.textContent = msg || 'Obrigado por participar!';
+        cdEl.classList.add('hidden');
+      } else if (code === 'aguardando') {
+        iconEl.textContent = '🕐';
+        titleEl.textContent = 'Campanha ainda não começou';
+        msgEl.textContent = msg || '';
+        startCountdown();
+      } else {
+        iconEl.textContent = '🔒';
+        titleEl.textContent = 'Indisponível';
+        msgEl.textContent = msg || 'Campanha não disponível no momento.';
+        cdEl.classList.add('hidden');
+      }
+    }
+    function startCountdown() {
+      if (campanhaCdInterval) clearInterval(campanhaCdInterval);
+      const cdEl = document.getElementById('cam-status-countdown');
+      cdEl.classList.remove('hidden');
+      function update() {
+        const prefs = JSON.parse(localStorage.getItem('indique_prefs_cache') || '{}');
+        const dataInicio = prefs.campanhaDataInicio;
+        if (!dataInicio) { cdEl.classList.add('hidden'); return; }
+        const target = new Date(dataInicio + 'T00:00:00').getTime();
+        const now = Date.now();
+        const diff = target - now;
+        if (diff <= 0) { clearInterval(campanhaCdInterval); location.reload(); return; }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        document.getElementById('cam-cd-dias').textContent = d;
+        document.getElementById('cam-cd-horas').textContent = String(h).padStart(2, '0');
+        document.getElementById('cam-cd-min').textContent = String(m).padStart(2, '0');
+        document.getElementById('cam-cd-seg').textContent = String(s).padStart(2, '0');
+      }
+      update();
+      campanhaCdInterval = setInterval(update, 1000);
+    }
+    function handleCampanhaStatusError(data) {
+      const code = data.code || '';
+      showStatusScreen(code, data.error || '');
+    }
+
     function scrollToLogin() {
       const dash = document.getElementById('cam-dashboard');
       const target = (dash && !dash.classList.contains('hidden')) ? document.getElementById('cam-dashboard') : document.getElementById('sec-participant');
@@ -963,7 +1093,10 @@
           body: JSON.stringify({ cpf: clean })
         });
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || 'Não encontrado');
+        if (!resp.ok) {
+          if (data.code && resp.status === 403) { handleCampanhaStatusError(data); return; }
+          throw new Error(data.error || 'Não encontrado');
+        }
         saveSession(clean);
         showDashboard(data);
         if (campanhaPollInterval) clearInterval(campanhaPollInterval);
@@ -1067,6 +1200,10 @@
         if (resp.ok) {
           const data = await resp.json();
           showDashboard(data);
+        } else {
+          resp.json().then(d => {
+            if (d.code) { clearSession(); handleCampanhaStatusError(d); }
+          }).catch(() => {});
         }
       } catch(e) {
         if (campanhaPollInterval) clearInterval(campanhaPollInterval);
@@ -1076,7 +1213,9 @@
     function doCampanhaLogout() {
       clearSession();
       if (campanhaPollInterval) clearInterval(campanhaPollInterval);
+      if (campanhaCdInterval) clearInterval(campanhaCdInterval);
       document.getElementById('cam-dashboard').classList.add('hidden');
+      document.getElementById('cam-status-screen').classList.add('hidden');
       document.getElementById('cam-login-card').style.display = '';
       document.getElementById('cam-cpf-input').value = '';
     }
@@ -1088,6 +1227,14 @@
         if (!resp.ok) return;
         const p = await resp.json();
         const cp = p.campanha || {};
+
+        // Cache campanhaDataInicio for countdown
+        try {
+          const cached = JSON.parse(localStorage.getItem('indique_prefs_cache') || '{}');
+          cached.campanhaDataInicio = cp.campanhaDataInicio || '';
+          cached.campanhaStatus = cp.campanhaStatus || '';
+          localStorage.setItem('indique_prefs_cache', JSON.stringify(cached));
+        } catch(e) {}
 
         // Hero
         if (cp.heroImage) {
@@ -1354,10 +1501,16 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ cpf: savedCpf })
-        }).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
+        }).then(r => {
+          if (r.ok) return r.json();
+          return r.json().then(d => { throw d; });
+        }).then(data => {
           showDashboard(data);
           campanhaPollInterval = setInterval(refreshDashboard, 10000);
-        }).catch(() => { clearSession(); });
+        }).catch(err => {
+          clearSession();
+          if (err && err.code && err.error) { handleCampanhaStatusError(err); }
+        });
       }
     });
 
