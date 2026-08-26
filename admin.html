@@ -2333,20 +2333,8 @@
     <!-- RODAPÉ -->
     <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border)">Rodapé</p>
     <div class="form-group" style="margin-bottom:8px">
-      <label class="form-label">Cor de fundo do rodapé</label>
-      <input type="color" id="acmp-footer-bg" value="#1e293b" style="width:100%;height:32px;border:none;border-radius:6px;cursor:pointer;background:transparent">
-    </div>
-    <div class="form-group" style="margin-bottom:8px">
-      <label class="form-label">Nome da Campanha</label>
-      <input type="text" id="acmp-footer-name" class="form-control" placeholder="Campanha de Indicação Mundonet">
-    </div>
-    <div class="form-group" style="margin-bottom:8px">
       <label class="form-label">Telefone / WhatsApp</label>
       <input type="text" id="acmp-footer-phone" class="form-control" placeholder="(11) 99999-9999" oninput="maskPhone(this)">
-    </div>
-    <div class="form-group" style="margin-bottom:8px">
-      <label class="form-label">E-mail</label>
-      <input type="text" id="acmp-footer-email" class="form-control" placeholder="contato@mundonet.com">
     </div>
     <div class="form-group" style="margin-bottom:8px">
       <label class="form-label">Link Instagram</label>
@@ -2356,15 +2344,17 @@
       <label class="form-label">Link WhatsApp (botão redes)</label>
       <input type="text" id="acmp-footer-whatsapp" class="form-control" placeholder="https://wa.me/5511999999999">
     </div>
-
+    <div class="form-group" style="margin-bottom:8px">
+      <label class="form-label">Link Google</label>
+      <input type="text" id="acmp-footer-google" class="form-control" placeholder="https://g.co/kgs/mundonet">
+    </div>
+    <div class="form-group" style="margin-bottom:8px">
+      <label class="form-label">Link do Site</label>
+      <input type="text" id="acmp-footer-site" class="form-control" placeholder="https://mundonetbandalarga.com.br">
+    </div>
     <div class="form-group" style="margin-bottom:8px">
       <label class="form-label">Texto do Copyright</label>
       <input type="text" id="acmp-footer-copy" class="form-control" placeholder="© 2026 Mundonet — Todos os direitos reservados">
-    </div>
-    <div class="form-group" style="margin-bottom:8px">
-      <label class="form-label">Links do Rodapé</label>
-      <div id="acmp-footer-links-list"></div>
-      <button class="btn btn-ghost" onclick="addAcmpFooterLink()" style="font-size:11px;padding:6px 12px;width:100%;margin-top:4px">+ Adicionar Link</button>
     </div>
 
     <!-- MEDALHA + BANNER SORTE -->
@@ -5504,15 +5494,12 @@ function openPanelAdminCampanha(){
   document.getElementById('acmp-reg-link').value=cp.regLink||'';
   document.getElementById('acmp-reg-color').value=cp.regColor||'#6366f1';
   document.getElementById('acmp-reg-text-color').value=cp.regTextColor||'#ffffff';
-  document.getElementById('acmp-footer-name').value=cp.footerCampanhaName||'';
   document.getElementById('acmp-footer-phone').value=cp.footerPhone||'';
-  document.getElementById('acmp-footer-email').value=cp.footerEmail||'';
   document.getElementById('acmp-footer-instagram').value=cp.footerInstagram||'';
   document.getElementById('acmp-footer-whatsapp').value=cp.footerWhatsapp||'';
+  document.getElementById('acmp-footer-google').value=cp.footerGoogle||'';
+  document.getElementById('acmp-footer-site').value=cp.footerSite||'';
   document.getElementById('acmp-footer-copy').value=cp.footerCopy||'';
-  document.getElementById('acmp-footer-bg').value=cp.footerBg||'#1e293b';
-  acmpFooterLinks=(cp.footerLinks||[]).slice();
-  renderAcmpFooterLinksList();
   document.getElementById('acmp-primary-color').value=cp.primaryColor||'#1d4ed8';
   document.getElementById('acmp-bg-color').value=cp.bgColor||'#ffffff';
   document.getElementById('acmp-text-color2').value=cp.textColor||'#1e293b';
@@ -5696,14 +5683,12 @@ async function saveAdminCampanha(){
   cp.regLink=document.getElementById('acmp-reg-link').value.trim();
   cp.regColor=document.getElementById('acmp-reg-color').value;
   cp.regTextColor=document.getElementById('acmp-reg-text-color').value;
-  cp.footerCampanhaName=document.getElementById('acmp-footer-name').value.trim();
   cp.footerPhone=document.getElementById('acmp-footer-phone').value.trim();
-  cp.footerEmail=document.getElementById('acmp-footer-email').value.trim();
   cp.footerInstagram=document.getElementById('acmp-footer-instagram').value.trim();
   cp.footerWhatsapp=document.getElementById('acmp-footer-whatsapp').value.trim();
+  cp.footerGoogle=document.getElementById('acmp-footer-google').value.trim();
+  cp.footerSite=document.getElementById('acmp-footer-site').value.trim();
   cp.footerCopy=document.getElementById('acmp-footer-copy').value.trim();
-  cp.footerBg=document.getElementById('acmp-footer-bg').value;
-  cp.footerLinks=acmpFooterLinks.map(l=>({text:l.text||'',url:l.url||''}));
   cp.primaryColor=document.getElementById('acmp-primary-color').value;
   cp.bgColor=document.getElementById('acmp-bg-color').value;
   cp.textColor=document.getElementById('acmp-text-color2').value;
