@@ -2268,6 +2268,11 @@
       </div>
     </div>
     <div class="form-group" style="margin-bottom:10px">
+      <label class="form-label">Texto do Header</label>
+      <input type="text" id="acmp-header-text" class="form-control" placeholder="Campanha de Indicação">
+      <div style="margin-top:4px;font-size:11px;color:var(--text-muted)">Aparece no topo da página e ao lado do favicon no navegador</div>
+    </div>
+    <div class="form-group" style="margin-bottom:10px">
       <label class="form-label">Banner Hero (Imagem)</label>
       <div style="display:flex;gap:8px;align-items:center">
         <div id="acmp-hero-preview" style="width:60px;height:36px;border-radius:6px;background:var(--bg-elevated);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-muted);flex-shrink:0;overflow:hidden">Banner</div>
@@ -5510,6 +5515,7 @@ function openPanelAdminCampanha(){
   document.getElementById('acmp-footer-copy').value=cp.footerCopy||'';
   document.getElementById('acmp-footer-bg').value=cp.footerBg||'#f8fafc';
   document.getElementById('acmp-footer-text-color').value=cp.footerTextColor||'#475569';
+  document.getElementById('acmp-header-text').value=cp.headerText||'';
   document.getElementById('acmp-primary-color').value=cp.primaryColor||'#1d4ed8';
   document.getElementById('acmp-bg-color').value=cp.bgColor||'#ffffff';
   document.getElementById('acmp-text-color2').value=cp.textColor||'#1e293b';
@@ -5701,6 +5707,7 @@ async function saveAdminCampanha(){
   cp.footerCopy=document.getElementById('acmp-footer-copy').value.trim();
   cp.footerBg=document.getElementById('acmp-footer-bg').value;
   cp.footerTextColor=document.getElementById('acmp-footer-text-color').value;
+  cp.headerText=document.getElementById('acmp-header-text').value.trim();
   cp.primaryColor=document.getElementById('acmp-primary-color').value;
   cp.bgColor=document.getElementById('acmp-bg-color').value;
   cp.textColor=document.getElementById('acmp-text-color2').value;

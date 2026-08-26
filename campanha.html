@@ -64,38 +64,85 @@
 
     /* ===== HEADER ===== */
     .cam-header {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      background: transparent;
+      padding: 16px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       position: sticky;
       top: 0;
       z-index: 100;
+      transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+      border-bottom: 1px solid transparent;
+    }
+    .cam-header.scrolled {
+      background: rgba(255,255,255,0.97);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 1px 12px rgba(0,0,0,0.06);
+      padding: 10px 24px;
+    }
+    .cam-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
     }
     .cam-header-logo {
       height: 36px;
       object-fit: contain;
+      transition: height 0.35s ease;
+    }
+    .cam-header.scrolled .cam-header-logo {
+      height: 28px;
     }
     .cam-header-logo-fallback {
       font-size: 18px;
       font-weight: 900;
       color: var(--primary);
+      transition: font-size 0.35s ease;
     }
-    .cam-header-btn {
-      padding: 8px 16px;
-      border-radius: 8px;
-      background: var(--primary);
+    .cam-header.scrolled .cam-header-logo-fallback {
+      font-size: 15px;
+    }
+    .cam-header-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      transition: opacity 0.3s;
+    }
+    .cam-header-title {
+      font-size: 15px;
+      font-weight: 800;
       color: #fff;
+      letter-spacing: -0.01em;
+      transition: color 0.35s ease;
+      white-space: nowrap;
+    }
+    .cam-header.scrolled .cam-header-title {
+      color: #1e293b;
+    }
+    .cam-header-countdown {
+      display: flex;
+      align-items: center;
+      gap: 5px;
       font-size: 12px;
       font-weight: 700;
-      border: none;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.2s;
+      color: rgba(255,255,255,0.85);
+      transition: color 0.35s ease;
     }
-    .cam-header-btn:hover { filter: brightness(1.1); }
+    .cam-header.scrolled .cam-header-countdown {
+      color: #64748b;
+    }
+    .cam-header-countdown-icon {
+      font-size: 13px;
+    }
+    @media (max-width: 600px) {
+      .cam-header { padding: 12px 16px; }
+      .cam-header.scrolled { padding: 8px 16px; }
+      .cam-header-title { font-size: 13px; }
+      .cam-header-countdown { font-size: 11px; }
+    }
 
     /* ===== HERO BANNER ===== */
     .cam-hero {
@@ -894,10 +941,18 @@
 
   <!-- HEADER -->
   <header class="cam-header" id="cam-header">
-    <div id="cam-header-logo">
-      <span class="cam-header-logo-fallback" id="cam-logo-text">M</span>
+    <div class="cam-header-left">
+      <div id="cam-header-logo">
+        <span class="cam-header-logo-fallback" id="cam-logo-text">M</span>
+      </div>
+      <div class="cam-header-text">
+        <div class="cam-header-title" id="cam-header-title"></div>
+        <div class="cam-header-countdown" id="cam-header-countdown" style="display:none">
+          <span class="cam-header-countdown-icon">⏳</span>
+          <span id="cam-header-countdown-text"></span>
+        </div>
+      </div>
     </div>
-    <button class="cam-header-btn" id="cam-header-btn" onclick="scrollToLogin()">Minhas Indicações</button>
   </header>
 
   <!-- SECTIONS CONTAINER (reorderable) -->
@@ -1578,6 +1633,36 @@
           document.documentElement.style.setProperty('--footer-social-color', cp.footerTextColor);
         }
 
+        // Header text + title/favicon
+        var hdrText = cp.headerText || '';
+        var hdrTitle = document.getElementById('cam-header-title');
+        if (hdrTitle) {
+          hdrTitle.textContent = hdrText;
+          hdrTitle.style.display = hdrText ? '' : 'none';
+        }
+        if (hdrText) document.title = hdrText + ' — Mundonet';
+
+        // Header countdown
+        if (cp.campanhaDataInicio) {
+          var inicio = new Date(cp.campanhaDataInicio);
+          function updateHeaderCountdown() {
+            var now = new Date();
+            var diff = inicio - now;
+            var el = document.getElementById('cam-header-countdown');
+            var txt = document.getElementById('cam-header-countdown-text');
+            if (!el || !txt) return;
+            if (diff <= 0) { el.style.display = 'none'; return; }
+            var d = Math.floor(diff / 86400000);
+            var h = Math.floor((diff % 86400000) / 3600000);
+            var m = Math.floor((diff % 3600000) / 60000);
+            var s = Math.floor((diff % 60000) / 1000);
+            txt.textContent = d + 'd ' + String(h).padStart(2,'0') + 'h ' + String(m).padStart(2,'0') + 'min ' + String(s).padStart(2,'0') + 's';
+            el.style.display = '';
+          }
+          updateHeaderCountdown();
+          setInterval(updateHeaderCountdown, 1000);
+        }
+
         // Section visibility (per PC/mobile)
         const vis = cp.visibility || {};
         const isMobile = window.innerWidth <= 768;
@@ -1737,6 +1822,14 @@
     loadCampanhaPrefs().then(() => {
       initScrollReveal();
       wrapTableOverflow();
+      // Header scroll effect
+      var hdr = document.getElementById('cam-header');
+      if (hdr) {
+        window.addEventListener('scroll', function() {
+          if (window.scrollY > 80) hdr.classList.add('scrolled');
+          else hdr.classList.remove('scrolled');
+        }, { passive: true });
+      }
       const savedCpf = getSession();
       if (savedCpf) {
         fetch('/api/campanha/login', {
