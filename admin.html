@@ -5405,9 +5405,24 @@ function renderAcmpFaqList(faqs){
     const row=document.createElement('div');
     row.style.cssText='display:flex;gap:6px;align-items:center;margin-bottom:6px';
     const isFirst=i===0, isLast=i===(faqs||[]).length-1;
-    row.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:2px">'+escHtml(f.q)+'</div><div style="font-size:10px;color:var(--text-muted)">'+escHtml(f.a)+'</div></div><button class="btn btn-ghost" onclick="moveAcmpFaq('+i+',-1)" style="font-size:10px;padding:4px 6px;opacity:'+(isFirst?0.3:1)+'" title="Mover pra cima">▲</button><button class="btn btn-ghost" onclick="moveAcmpFaq('+i+',1)" style="font-size:10px;padding:4px 6px;opacity:'+(isLast?0.3:1)+'" title="Mover pra baixo">▼</button><button class="btn btn-danger" onclick="removeAcmpFaq('+i+')" style="font-size:10px;padding:4px 8px">🗑</button>';
+    row.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:2px">'+escHtml(f.q)+'</div><div style="font-size:10px;color:var(--text-muted)">'+escHtml(f.a)+'</div></div><button class="btn btn-ghost" onclick="editAcmpFaq('+i+')" style="font-size:10px;padding:4px 8px" title="Editar">✏️</button><button class="btn btn-ghost" onclick="moveAcmpFaq('+i+',-1)" style="font-size:10px;padding:4px 6px;opacity:'+(isFirst?0.3:1)+'" title="Mover pra cima">▲</button><button class="btn btn-ghost" onclick="moveAcmpFaq('+i+',1)" style="font-size:10px;padding:4px 6px;opacity:'+(isLast?0.3:1)+'" title="Mover pra baixo">▼</button><button class="btn btn-danger" onclick="removeAcmpFaq('+i+')" style="font-size:10px;padding:4px 8px">🗑</button>';
     el.appendChild(row);
   });
+}
+function editAcmpFaq(i){
+  const faqs=state.prefs.campanha.faq; if(!faqs||!faqs[i]) return;
+  const el=document.getElementById('acmp-faq-list');
+  const row=el.children[i];
+  const f=faqs[i];
+  row.innerHTML='<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><input type="text" id="faq-edit-q-'+i+'" value="'+escHtml(f.q).replace(/"/g,'&quot;')+'" style="font-size:11px;font-weight:600;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-elevated);color:var(--text-primary)"><input type="text" id="faq-edit-a-'+i+'" value="'+escHtml(f.a).replace(/"/g,'&quot;')+'" style="font-size:10px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-elevated);color:var(--text-primary)"></div><button class="btn btn-success" onclick="saveAcmpFaq('+i+')" style="font-size:10px;padding:4px 8px">✔</button><button class="btn btn-ghost" onclick="renderAcmpFaqList(state.prefs.campanha.faq)" style="font-size:10px;padding:4px 8px">✖</button>';
+  document.getElementById('faq-edit-q-'+i).focus();
+}
+function saveAcmpFaq(i){
+  const q=document.getElementById('faq-edit-q-'+i).value.trim();
+  const a=document.getElementById('faq-edit-a-'+i).value.trim();
+  if(!q||!a) return;
+  state.prefs.campanha.faq[i]={q,a};
+  renderAcmpFaqList(state.prefs.campanha.faq);
 }
 function moveAcmpFaq(i,dir){
   const faqs=state.prefs.campanha.faq; if(!faqs) return;
