@@ -149,9 +149,6 @@
       color: var(--text-secondary);
       margin-bottom: 40px;
     }
-    .cam-section-bg {
-      background: var(--bg-alt);
-    }
 
     /* ===== STEPS ===== */
     .cam-steps {
@@ -276,17 +273,7 @@
       background: var(--primary);
       color: #fff;
     }
-    .cam-btn-primary:hover { filter: brightness(1.1); }
-    .cam-btn-link {
-      background: none;
-      border: none;
-      color: var(--primary);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 8px 0;
-      text-decoration: underline;
-    }
+    .cam-btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
     .cam-error {
       display: none;
       background: #fef2f2;
@@ -669,21 +656,44 @@
 
     /* ===== RESPONSIVE ===== */
     @media (max-width: 768px) {
-      .cam-steps { grid-template-columns: 1fr 1fr; }
+      .cam-steps { grid-template-columns: 1fr 1fr; gap: 16px; }
       .cam-participant { grid-template-columns: 1fr; }
       .cam-footer-inner { grid-template-columns: 1fr; gap: 24px; }
       .cam-section-title { font-size: 22px; }
+      .cam-section-subtitle { font-size: 14px; margin-bottom: 28px; }
       .cam-hero { max-height: 300px; }
       .cam-hero img { max-height: 300px; }
+      .cam-hero-placeholder h1 { font-size: 24px; }
+      .cam-hero-placeholder p { font-size: 14px; }
+      .cam-dash-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .cam-stat:last-child { grid-column: 1 / -1; }
+      .cam-sorte-medal { width: 64px; height: 64px; font-size: 28px; }
+      .cam-sorte-num { font-size: 18px; padding: 3px 10px; }
+      .cam-login-card, .cam-dashboard-card { padding: 24px; }
+      .cam-ind-table-wrap { overflow-x: auto; }
+      .cam-cta-section { padding: 32px 16px; }
     }
     @media (max-width: 480px) {
-      .cam-steps { grid-template-columns: 1fr; gap: 14px; }
-      .cam-step { padding: 20px 14px; }
-      .cam-section { padding: 40px 16px; }
-      .cam-dash-stats { grid-template-columns: 1fr 1fr; }
-      .cam-stat:last-child { grid-column: 1 / -1; }
-      #cam-cta-wrap { flex-direction:column;align-items:center;gap:8px; }
-      #cam-cta-wrap a { padding:12px 32px !important;font-size:14px !important;width:80%;max-width:260px; }
+      .cam-steps { grid-template-columns: 1fr; gap: 12px; }
+      .cam-step { padding: 18px 14px; }
+      .cam-section { padding: 32px 16px; }
+      .cam-section-title { font-size: 20px; }
+      .cam-stat { padding: 10px 6px; }
+      .cam-stat-num { font-size: 22px; }
+      .cam-stat-label { font-size: 9px; }
+      .cam-sorte-banner { padding: 16px; flex-direction: column; text-align: center; }
+      .cam-sorte-medal { margin-top: 12px; }
+      .cam-sorte-numbers { justify-content: center; }
+      .cam-cta-btn { padding: 14px 28px; font-size: 16px; width: 100%; max-width: 280px; justify-content: center; }
+      .cam-footer { padding: 32px 16px 20px; }
+      .cam-footer-copy { font-size: 11px; }
+      .cam-status-icon { font-size: 44px; }
+      .cam-status-title { font-size: 18px; }
+      .cam-status-countdown { gap: 8px; }
+      .cam-status-countdown-item { padding: 10px 12px; min-width: 56px; }
+      .cam-status-countdown-num { font-size: 22px; }
+      .cam-header { padding: 12px 16px; }
+      .cam-header-btn { padding: 7px 12px; font-size: 11px; }
     }
 
     /* ===== HIDDEN HELPER ===== */
@@ -707,9 +717,141 @@
     }
     .cam-toast.show { transform: translateX(-50%) translateY(0); }
 
-    /* ===== REGISTER FORM ===== */
-    .cam-register { display: none; }
-    .cam-register.visible { display: block; }
+    /* ===== KEYFRAME ANIMATIONS ===== */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0.4); }
+      50% { box-shadow: 0 0 20px 4px rgba(124,58,237,0.15); }
+    }
+    @keyframes bounceIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      50% { transform: scale(1.05); }
+      70% { transform: scale(0.9); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes countUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes glowPulse {
+      0%, 100% { text-shadow: 0 0 8px rgba(255,255,255,0.3); }
+      50% { text-shadow: 0 0 16px rgba(255,255,255,0.6); }
+    }
+
+    /* ===== SCROLL REVEAL ===== */
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+
+    /* ===== HOVER EFFECTS ===== */
+    .cam-step { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+    .cam-step:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+    .cam-login-card { transition: box-shadow 0.3s ease, border-color 0.3s ease; }
+    .cam-login-card:hover { box-shadow: 0 8px 32px rgba(29,78,216,0.08); border-color: rgba(29,78,216,0.2); }
+    .cam-dashboard-card { transition: box-shadow 0.3s ease; }
+    .cam-dashboard-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.08); }
+    .cam-stat { transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: default; }
+    .cam-stat:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    .cam-faq-item { transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+    .cam-faq-item:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.05); border-color: var(--primary-light, #3b82f6); }
+    .cam-sorte-banner { transition: box-shadow 0.3s ease; }
+    .cam-sorte-banner:hover { box-shadow: 0 8px 32px rgba(124,58,237,0.2); }
+    .cam-sorte-num { transition: transform 0.2s ease, background 0.2s ease; }
+    .cam-sorte-num:hover { transform: scale(1.1); background: rgba(255,255,255,0.25); }
+    .cam-footer-social a { transition: all 0.25s cubic-bezier(0.4,0,0.2,1); }
+    .cam-footer-social a:hover { transform: translateY(-3px) scale(1.1); background: rgba(255,255,255,0.2); color: #f8fafc; }
+    .cam-header-btn { transition: all 0.25s ease; }
+    .cam-header-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(29,78,216,0.3); }
+    .cam-ind-status { transition: transform 0.15s ease; }
+    .cam-ind-status:hover { transform: scale(1.08); }
+
+    /* ===== VISUAL EFFECTS ===== */
+    .cam-hero { position: relative; }
+    .cam-hero::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(0,0,0,0.15) 100%);
+      pointer-events: none;
+    }
+    .cam-sorte-numbers { animation: glowPulse 3s ease-in-out infinite; }
+    .cam-step-num { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+    .cam-step:hover .cam-step-num { transform: scale(1.1); box-shadow: 0 4px 16px rgba(29,78,216,0.3); }
+    .cam-status-card { animation: fadeInUp 0.5s ease; }
+    .cam-status-countdown-item { transition: transform 0.2s ease; }
+    .cam-status-countdown-item:hover { transform: scale(1.08); }
+
+    /* Loading skeleton shimmer */
+    .cam-stat-num[data-loading="true"] {
+      background: linear-gradient(90deg, var(--bg-alt) 25%, var(--border) 50%, var(--bg-alt) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      color: transparent !important;
+      border-radius: 6px;
+      min-width: 32px;
+      min-height: 28px;
+    }
+
+    /* Button loading spinner */
+    .cam-btn.loading { position: relative; color: transparent !important; pointer-events: none; }
+    .cam-btn.loading::after {
+      content: '';
+      position: absolute;
+      width: 20px; height: 20px;
+      top: 50%; left: 50%;
+      margin: -10px 0 0 -10px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== CTA SECTION ===== */
+    .cam-cta-section {
+      text-align: center;
+      padding: 48px 20px;
+    }
+    .cam-cta-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+    .cam-cta-btn {
+      padding: 16px 40px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    .cam-cta-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(0,0,0,0.25); }
+    .cam-cta-btn:active { transform: translateY(-1px); }
+
+    /* ===== TABLE OVERFLOW (MOBILE) ===== */
+    .cam-ind-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    /* ===== HIDDEN HELPER ===== */
+    .hidden { display: none !important; }
   </style>
 </head>
 <body class="loading">
@@ -733,26 +875,26 @@
   </section>
 
   <!-- COMO CONCORRER -->
-  <section class="cam-section" id="sec-steps">
+  <section class="cam-section reveal" id="sec-steps">
     <h2 class="cam-section-title" id="steps-title">Como Concorrer?</h2>
     <p class="cam-section-subtitle" id="steps-subtitle">É simples participar. Siga os passos:</p>
     <div class="cam-steps" id="steps-grid">
-      <div class="cam-step">
+      <div class="cam-step reveal reveal-delay-1">
         <div class="cam-step-num">1</div>
         <div class="cam-step-title" id="step1-title">Faça seu cadastro</div>
         <div class="cam-step-desc" id="step1-desc">Acesse a página de indicação e cadastre-se como cliente.</div>
       </div>
-      <div class="cam-step">
+      <div class="cam-step reveal reveal-delay-2">
         <div class="cam-step-num">2</div>
         <div class="cam-step-title" id="step2-title">Indique um amigo</div>
         <div class="cam-step-desc" id="step2-desc">Indique pessoas que precisam de internet. Cada indicação vale 1 chance.</div>
       </div>
-      <div class="cam-step">
+      <div class="cam-step reveal reveal-delay-3">
         <div class="cam-step-num">3</div>
         <div class="cam-step-title" id="step3-title">Aguarde a instalação</div>
         <div class="cam-step-desc" id="step3-desc">Quando seu indicado for instalado, você ganha 1 chance no sorteio.</div>
       </div>
-      <div class="cam-step">
+      <div class="cam-step reveal reveal-delay-4">
         <div class="cam-step-num">4</div>
         <div class="cam-step-title" id="step4-title">Concorra ao prêmio</div>
         <div class="cam-step-desc" id="step4-desc">Aguarde o sorteio e confira se você foi o ganhador!</div>
@@ -761,7 +903,7 @@
   </section>
 
   <!-- PAINEL DO PARTICIPANTE -->
-  <section class="cam-section" id="sec-participant">
+  <section class="cam-section reveal" id="sec-participant">
     <div class="cam-participant">
       <!-- Banner lateral -->
       <div class="cam-participant-banner" id="cam-side-banner">
@@ -846,30 +988,30 @@
   </section>
 
   <!-- BANNER GRANDE (PREMIO) -->
-  <section class="cam-banner-full" id="sec-banner-premio">
+  <section class="cam-banner-full reveal" id="sec-banner-premio">
     <div class="cam-banner-full-placeholder" id="banner-premio-placeholder">
       🎮 PS5 + GTA VI — Ganhe participando!
     </div>
   </section>
 
   <!-- FAQ -->
-  <section class="cam-section" id="sec-faq">
+  <section class="cam-section reveal" id="sec-faq">
     <h2 class="cam-section-title">Perguntas Frequentes</h2>
     <p class="cam-section-subtitle">Tire suas dúvidas sobre a campanha</p>
     <div class="cam-faq-list" id="cam-faq-list">
-      <div class="cam-faq-item">
+      <div class="cam-faq-item reveal reveal-delay-1">
         <button class="cam-faq-q" onclick="toggleFaq(this)">Como funciona a campanha?</button>
         <div class="cam-faq-a">A campanha funciona por indicações. Ao indicar um amigo que se torne cliente Mundonet e tenha a internet instalada, você acumula chances no sorteio.</div>
       </div>
-      <div class="cam-faq-item">
+      <div class="cam-faq-item reveal reveal-delay-2">
         <button class="cam-faq-q" onclick="toggleFaq(this)">Como ganhar mais chances?</button>
         <div class="cam-faq-a">Cada indicação que for instalada = 1 chance no sorteio. Quanto mais amigos indicar, mais chances terá!</div>
       </div>
-      <div class="cam-faq-item">
+      <div class="cam-faq-item reveal reveal-delay-3">
         <button class="cam-faq-q" onclick="toggleFaq(this)">Quando é o sorteio?</button>
         <div class="cam-faq-a">O sorteio será realizado na data divulgada oficialmente pela Mundonet. Fique de olho nas nossas redes sociais.</div>
       </div>
-      <div class="cam-faq-item">
+      <div class="cam-faq-item reveal reveal-delay-4">
         <button class="cam-faq-q" onclick="toggleFaq(this)">Preciso ser cliente para participar?</button>
         <div class="cam-faq-a">Sim, para participar da campanha é necessário ser cliente ativo da Mundonet.</div>
       </div>
@@ -881,10 +1023,10 @@
   </section>
 
   <!-- CTA INDIQUE AQUI -->
-  <section class="cam-section" id="sec-cta" style="text-align:center;padding:20px 16px 10px">
-    <div id="cam-cta-wrap" style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-      <a id="cam-cta-btn" href="/" target="_blank" style="display:inline-block;padding:16px 40px;border-radius:50px;background:var(--cta-color,#f59e0b);color:var(--cta-text-color,#fff);font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;box-shadow:0 4px 20px rgba(0,0,0,0.15);transition:transform .2s,box-shadow .2s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 24px rgba(0,0,0,0.2)'" onmouseout="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(0,0,0,0.15)'">Indique Aqui</a>
-      <a id="cam-reg-btn" href="/regulamento" target="_blank" style="display:inline-block;padding:16px 40px;border-radius:50px;background:var(--reg-color,#6366f1);color:var(--reg-text-color,#fff);font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;box-shadow:0 4px 20px rgba(0,0,0,0.15);transition:transform .2s,box-shadow .2s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 24px rgba(0,0,0,0.2)'" onmouseout="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(0,0,0,0.15)'">Regulamento</a>
+  <section class="cam-section cam-cta-section reveal" id="sec-cta">
+    <div class="cam-cta-wrap" id="cam-cta-wrap">
+      <a class="cam-cta-btn" id="cam-cta-btn" href="/" target="_blank">Indique Aqui</a>
+      <a class="cam-cta-btn" id="cam-reg-btn" href="/regulamento" target="_blank">Regulamento</a>
     </div>
   </section>
 
@@ -1083,9 +1225,11 @@
     async function doCampanhaLogin() {
       const input = document.getElementById('cam-cpf-input').value.trim();
       const errEl = document.getElementById('cam-login-error');
+      const loginBtn = document.getElementById('cam-login-btn');
       errEl.style.display = 'none';
       if (!input) { errEl.textContent = 'Preencha o CPF, CNPJ ou celular'; errEl.style.display = 'block'; return; }
       const clean = cleanCPF(input);
+      showBtnLoading(loginBtn);
       try {
         const resp = await fetch('/api/campanha/login', {
           method: 'POST',
@@ -1094,7 +1238,7 @@
         });
         const data = await resp.json();
         if (!resp.ok) {
-          if (data.code && resp.status === 403) { handleCampanhaStatusError(data); return; }
+          if (data.code && resp.status === 403) { handleCampanhaStatusError(data); hideBtnLoading(loginBtn); return; }
           throw new Error(data.error || 'Não encontrado');
         }
         saveSession(clean);
@@ -1102,6 +1246,7 @@
         if (campanhaPollInterval) clearInterval(campanhaPollInterval);
         campanhaPollInterval = setInterval(refreshDashboard, 10000);
       } catch(e) {
+        hideBtnLoading(loginBtn);
         if (campanhaPollInterval) clearInterval(campanhaPollInterval);
         errEl.textContent = e.message || 'Participante não encontrado.';
         errEl.style.display = 'block';
@@ -1170,6 +1315,12 @@
       document.getElementById('dash-agendados').textContent = cAgendados;
       document.getElementById('dash-nao').textContent = cNao;
       document.getElementById('dash-instalou').textContent = cInstalou;
+
+      // Animate counters
+      animateAllStats();
+
+      // Wrap table for mobile overflow
+      wrapTableOverflow();
 
       // Lista de indicacoes como tabela
       const list = document.getElementById('cam-indicacoes-list');
@@ -1300,9 +1451,9 @@
         if (cp.faq && cp.faq.length > 0) {
           const faqList = document.getElementById('cam-faq-list');
           faqList.innerHTML = '';
-          cp.faq.forEach(f => {
+          cp.faq.forEach((f, fi) => {
             const item = document.createElement('div');
-            item.className = 'cam-faq-item';
+            item.className = 'cam-faq-item reveal' + (fi < 4 ? ' reveal-delay-' + (fi + 1) : '');
             const btn = document.createElement('button');
             btn.className = 'cam-faq-q';
             btn.textContent = f.q || '';
@@ -1314,6 +1465,8 @@
             item.appendChild(ans);
             faqList.appendChild(item);
           });
+          // Re-observe new FAQ items for scroll reveal
+          setTimeout(initScrollReveal, 100);
         }
 
         // CTA
@@ -1321,8 +1474,8 @@
         if (ctaBtn) {
           ctaBtn.textContent = cp.ctaText || 'INDIQUE AQUI';
           ctaBtn.href = cp.ctaLink || '/';
-          if (cp.ctaColor) { ctaBtn.style.background = cp.ctaColor; document.documentElement.style.setProperty('--cta-color', cp.ctaColor); }
-          if (cp.ctaTextColor) { ctaBtn.style.color = cp.ctaTextColor; document.documentElement.style.setProperty('--cta-text-color', cp.ctaTextColor); }
+          if (cp.ctaColor) document.documentElement.style.setProperty('--cta-color', cp.ctaColor);
+          if (cp.ctaTextColor) document.documentElement.style.setProperty('--cta-text-color', cp.ctaTextColor);
         }
 
         // Regulamento button
@@ -1330,8 +1483,8 @@
         if (regBtn) {
           regBtn.textContent = cp.regText || 'Regulamento';
           regBtn.href = cp.regLink || '/';
-          if (cp.regColor) { regBtn.style.background = cp.regColor; document.documentElement.style.setProperty('--reg-color', cp.regColor); }
-          if (cp.regTextColor) { regBtn.style.color = cp.regTextColor; document.documentElement.style.setProperty('--reg-text-color', cp.regTextColor); }
+          if (cp.regColor) document.documentElement.style.setProperty('--reg-color', cp.regColor);
+          if (cp.regTextColor) document.documentElement.style.setProperty('--reg-text-color', cp.regTextColor);
         }
 
         // Footer
@@ -1494,7 +1647,67 @@
       document.documentElement.style.setProperty('--card-'+prefix+'-label', darken(hex, 0.5));
     }
     function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+    // ===== SCROLL REVEAL =====
+    function initScrollReveal() {
+      const els = document.querySelectorAll('.reveal:not(.visible)');
+      if (!els.length) return;
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.classList.add('visible');
+            obs.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+      els.forEach(el => obs.observe(el));
+    }
+
+    // ===== COUNTER ANIMATION =====
+    function animateCounter(el, target) {
+      const duration = 800;
+      const start = performance.now();
+      const initial = 0;
+      function tick(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = Math.round(initial + (target - initial) * eased);
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+    function animateAllStats() {
+      document.querySelectorAll('.cam-stat-num').forEach(el => {
+        const val = parseInt(el.textContent) || 0;
+        if (val > 0) animateCounter(el, val);
+      });
+    }
+
+    // ===== LOADING SPINNER =====
+    function showBtnLoading(btn) {
+      btn.classList.add('loading');
+      btn.disabled = true;
+    }
+    function hideBtnLoading(btn) {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+
+    // ===== WRAP TABLE FOR MOBILE SCROLL =====
+    function wrapTableOverflow() {
+      document.querySelectorAll('.cam-ind-table:not(.wrapped)').forEach(t => {
+        const wrap = document.createElement('div');
+        wrap.className = 'cam-ind-table-wrap';
+        t.parentNode.insertBefore(wrap, t);
+        wrap.appendChild(t);
+        t.classList.add('wrapped');
+      });
+    }
+
     loadCampanhaPrefs().then(() => {
+      initScrollReveal();
+      wrapTableOverflow();
       const savedCpf = getSession();
       if (savedCpf) {
         fetch('/api/campanha/login', {
