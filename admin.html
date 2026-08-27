@@ -454,6 +454,7 @@
     .form-control[disabled] { opacity: 0.45; cursor: not-allowed; }
     textarea.form-control { resize: vertical; }
     select.form-control { cursor: pointer; }
+    select.form-control option { color: #fff !important; }
     .form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 
@@ -3071,7 +3072,7 @@ async function doLogout(){
 // ===== LEAD MODAL =====
 function populateEtapa(sel){
   const select=document.getElementById('lead-etapa');
-  select.innerHTML=sortedCols().map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''} style="color:${c.color}">${c.name}</option>`).join('');
+  select.innerHTML=sortedCols().map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.name}</option>`).join('');
 }
 
 function openLead(id){
