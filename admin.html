@@ -4200,39 +4200,47 @@ function openComissoes(){
         dateFormat:'Y-m-d',
         locale:'pt',
         showMonths:2,
-        conjunction:' a ',
-        theme:'dark'
+        theme:'dark',
+        onChange:function(sel){
+          document.getElementById(id)._fpDates=sel;
+        }
       });
     });
   },100);
+}
+function parseDateToISO(s){
+  if(!s) return '';
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  if(/^\d{2}\/\d{2}\/\d{4}/.test(s)){ const p=s.split('/'); return p[2]+'-'+p[1]+'-'+p[0]; }
+  const d=new Date(s); return isNaN(d)?'':d.toISOString().slice(0,10);
 }
 function renderComissoes(){
   const ganhoId=getGanhoColumnId();
   const ganhoLeads=state.leads.filter(l=>l.columnId===ganhoId);
   const search=(document.getElementById('comissoes-search')?.value||'').toLowerCase();
-  const dateConvite=(document.getElementById('comissoes-data-convite')?.value||'').trim();
-  const datePagamento=(document.getElementById('comissoes-data-pagamento')?.value||'').trim();
+  const fpConv=document.getElementById('comissoes-data-convite');
+  const fpPag=document.getElementById('comissoes-data-pagamento');
+  const selConv=fpConv?._fpDates||[];
+  const selPag=fpPag?._fpDates||[];
   const statusFilter=document.getElementById('comissoes-status-filter')?.value||'';
   let filtered=ganhoLeads;
   if(search){
     filtered=filtered.filter(l=>(l.clienteNome||'').toLowerCase().includes(search)||(l.leadNome||'').toLowerCase().includes(search));
   }
-  if(dateConvite){
-    const parts=dateConvite.split(' to ');
-    const start=parts[0]||'';
-    const end=parts[1]||start;
+  if(selConv.length===2){
+    const start=selConv[0]; const end=selConv[1];
     filtered=filtered.filter(l=>{
-      const raw=(l.dataConvite||l.criadoEm||'').slice(0,10);
-      return raw>=start&&raw<=end;
+      const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+      if(!raw) return false;
+      return raw>=start.toISOString().slice(0,10)&&raw<=end.toISOString().slice(0,10);
     });
   }
-  if(datePagamento){
-    const parts=datePagamento.split(' to ');
-    const start=parts[0]||'';
-    const end=parts[1]||start;
+  if(selPag.length===2){
+    const start=selPag[0]; const end=selPag[1];
     filtered=filtered.filter(l=>{
-      const raw=(l.comissaoDataPagamento||'').slice(0,10);
-      return raw>=start&&raw<=end;
+      const raw=parseDateToISO(l.comissaoDataPagamento||'');
+      if(!raw) return false;
+      return raw>=start.toISOString().slice(0,10)&&raw<=end.toISOString().slice(0,10);
     });
   }
   if(statusFilter){
@@ -4275,20 +4283,20 @@ function exportarComissoesCSV(){
   const ganhoId=getGanhoColumnId();
   const ganhoLeads=state.leads.filter(l=>l.columnId===ganhoId);
   const search=(document.getElementById('comissoes-search')?.value||'').toLowerCase();
-  const dateConvite=(document.getElementById('comissoes-data-convite')?.value||'').trim();
-  const datePagamento=(document.getElementById('comissoes-data-pagamento')?.value||'').trim();
+  const fpConv=document.getElementById('comissoes-data-convite');
+  const fpPag=document.getElementById('comissoes-data-pagamento');
+  const selConv=fpConv?._fpDates||[];
+  const selPag=fpPag?._fpDates||[];
   const statusFilter=document.getElementById('comissoes-status-filter')?.value||'';
   let filtered=ganhoLeads;
   if(search) filtered=filtered.filter(l=>(l.clienteNome||'').toLowerCase().includes(search)||(l.leadNome||'').toLowerCase().includes(search));
-  if(dateConvite){
-    const parts=dateConvite.split(' to ');
-    const start=parts[0]||'', end=parts[1]||start;
-    filtered=filtered.filter(l=>{const d=(l.dataConvite||'').slice(0,10);return d>=start&&d<=end;});
+  if(selConv.length===2){
+    const start=selConv[0],end=selConv[1];
+    filtered=filtered.filter(l=>{const r=parseDateToISO(l.dataConvite||l.criadoEm||'');if(!r)return false;return r>=start.toISOString().slice(0,10)&&r<=end.toISOString().slice(0,10);});
   }
-  if(datePagamento){
-    const parts=datePagamento.split(' to ');
-    const start=parts[0]||'', end=parts[1]||start;
-    filtered=filtered.filter(l=>{const d=(l.comissaoDataPagamento||'').slice(0,10);return d>=start&&d<=end;});
+  if(selPag.length===2){
+    const start=selPag[0],end=selPag[1];
+    filtered=filtered.filter(l=>{const r=parseDateToISO(l.comissaoDataPagamento||'');if(!r)return false;return r>=start.toISOString().slice(0,10)&&r<=end.toISOString().slice(0,10);});
   }
   if(statusFilter) filtered=filtered.filter(l=>(l.comissaoStatus||'pendente')===statusFilter);
   const rows=[];
