@@ -384,6 +384,33 @@
     }
     .lead-card:hover { background: var(--bg-elevated); border-color: var(--border-light); transform: translateY(-1px); box-shadow: var(--shadow-md); }
     .lead-card.dragging { opacity: 0.45; transform: rotate(1.5deg) scale(0.97); }
+    .lead-card.pago { position: relative; overflow: hidden; }
+    .lead-card.pago .card-top,
+    .lead-card.pago .card-info,
+    .lead-card.pago .card-footer { opacity: 0.35; filter: blur(0.4px); }
+    .lead-card.pago::after {
+      content: 'PAGO';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) rotate(-12deg);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #16a34a;
+      border: 3px solid #16a34a;
+      border-radius: 8px;
+      padding: 4px 14px;
+      opacity: 0.7;
+      pointer-events: none;
+      z-index: 2;
+      text-shadow: 1px 1px 0 rgba(255,255,255,0.3);
+      animation: stampIn 0.3s ease-out;
+    }
+    @keyframes stampIn {
+      0% { transform: translate(-50%, -50%) rotate(-12deg) scale(0); opacity: 0; }
+      60% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.15); opacity: 0.8; }
+      100% { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 0.7; }
+    }
     .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
     .card-lead-name { font-size: 12px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
     .card-badge { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 20px; background: var(--bg-elevated); color: var(--text-secondary); white-space: nowrap; flex-shrink: 0; }
@@ -2813,7 +2840,7 @@ function render(){
 function renderCard(lead,col){
   const date = fmtDate(lead.dataConvite||lead.criadoEm);
   return `
-    <div class="lead-card" data-lead-id="${lead.id}" draggable="true"
+    <div class="lead-card${lead.comissaoStatus==='pago'?' pago':''}" data-lead-id="${lead.id}" draggable="true"
       onclick="openLead('${lead.id}')"
       ondragstart="onDragStart(event,'${lead.id}')"
       ondragend="onDragEnd(event)"
