@@ -3959,7 +3959,11 @@ function openColumnPopup(colId){
   const existing=document.getElementById('col-popup-'+colId);
   if(existing){ existing.style.zIndex=++columnPopupZIndex; return; }
 
-  const leads=state.leads.filter(l=>l.columnId===colId);
+  let leads=state.leads.filter(l=>l.columnId===colId);
+  const filterMonth=calSelectedMonth||'';
+  const filterYear=calSelectedYear||'';
+  if(filterMonth&&filterYear) leads=leads.filter(l=>(l.mesReferencia||'')===filterYear+'-'+filterMonth);
+  else if(filterMonth) leads=leads.filter(l=>(l.mesReferencia||'').split('-')[1]===filterMonth);
   const popup=document.createElement('div');
   popup.className='column-popup';
   popup.id='col-popup-'+colId;
