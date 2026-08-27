@@ -4016,13 +4016,20 @@ function openColumnPopup(colId){
   } else {
     cardsHtml=leads.map(l=>{
       const date=fmtDate(l.dataConvite||l.criadoEm);
-      return `<div onclick="openLead('${l.id}')" style="padding:10px 12px;margin-bottom:6px;border-radius:8px;background:var(--bg-surface);border:1px solid var(--border);cursor:pointer;transition:all 0.15s" onmouseover="this.style.borderColor='${col.color}'" onmouseout="this.style.borderColor='var(--border)'">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:13px;font-weight:700;color:var(--text-primary)">${escHtml(l.leadNome||'Lead sem nome')}</span>
-          <span style="font-size:10px;color:var(--text-muted)">${date}</span>
+      const isPago=l.comissaoStatus==='pago';
+      const wrapStyle=isPago?'position:relative;overflow:hidden;opacity:1':'';
+      const contentStyle=isPago?'opacity:0.35;filter:blur(0.4px)':'';
+      const stampHtml=isPago?'<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:22px;font-weight:900;letter-spacing:0.08em;color:#16a34a;border:3px solid #16a34a;border-radius:8px;padding:4px 14px;opacity:0.7;pointer-events:none;z-index:2;text-shadow:1px 1px 0 rgba(255,255,255,0.3)">PAGO</div>':'';
+      return `<div onclick="openLead('${l.id}')" style="padding:10px 12px;margin-bottom:6px;border-radius:8px;background:var(--bg-surface);border:1px solid var(--border);cursor:pointer;transition:all 0.15s;${wrapStyle}" onmouseover="this.style.borderColor='${col.color}'" onmouseout="this.style.borderColor='var(--border)'">
+        ${stampHtml}
+        <div style="${contentStyle}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;font-weight:700;color:var(--text-primary)">${escHtml(l.leadNome||'Lead sem nome')}</span>
+            <span style="font-size:10px;color:var(--text-muted)">${date}</span>
+          </div>
+          ${l.clienteNome?`<div style="font-size:11px;color:var(--text-secondary);margin-top:3px">👤 ${escHtml(l.clienteNome)}</div>`:''}
+          ${l.leadWhatsapp?`<div style="font-size:11px;color:var(--text-secondary);margin-top:2px">📱 ${escHtml(l.leadWhatsapp)}</div>`:''}
         </div>
-        ${l.clienteNome?`<div style="font-size:11px;color:var(--text-secondary);margin-top:3px">👤 ${escHtml(l.clienteNome)}</div>`:''}
-        ${l.leadWhatsapp?`<div style="font-size:11px;color:var(--text-secondary);margin-top:2px">📱 ${escHtml(l.leadWhatsapp)}</div>`:''}
       </div>`;
     }).join('');
   }
