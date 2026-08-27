@@ -4201,8 +4201,6 @@ function openComissoes(){
         locale:'pt',
         showMonths:2,
         conjunction:' a ',
-        altInput:true,
-        altFormat:'d/m/Y',
         theme:'dark'
       });
     });
@@ -4224,8 +4222,8 @@ function renderComissoes(){
     const start=parts[0]||'';
     const end=parts[1]||start;
     filtered=filtered.filter(l=>{
-      const d=(l.dataConvite||'').slice(0,10);
-      return d>=start&&d<=end;
+      const raw=(l.dataConvite||l.criadoEm||'').slice(0,10);
+      return raw>=start&&raw<=end;
     });
   }
   if(datePagamento){
@@ -4233,8 +4231,8 @@ function renderComissoes(){
     const start=parts[0]||'';
     const end=parts[1]||start;
     filtered=filtered.filter(l=>{
-      const d=(l.comissaoDataPagamento||'').slice(0,10);
-      return d>=start&&d<=end;
+      const raw=(l.comissaoDataPagamento||'').slice(0,10);
+      return raw>=start&&raw<=end;
     });
   }
   if(statusFilter){
