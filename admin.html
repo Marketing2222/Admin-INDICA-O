@@ -1084,6 +1084,8 @@
     .sidebar-toggle.active .sidebar-toggle-knob { transform: translateX(16px); background: #fff; }
   </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
 </head>
 <body>
 
@@ -1808,13 +1810,13 @@
           <label class="form-label">Busque pelo nome do cliente ou lead</label>
           <input type="text" id="comissoes-search" placeholder="Buscar..." oninput="renderComissoes()" style="width:100%">
         </div>
-        <div class="form-group" style="flex:1;min-width:140px">
+        <div class="form-group" style="flex:1.2;min-width:180px">
           <label class="form-label">Data da indicação</label>
-          <input type="date" id="comissoes-data-convite" style="width:100%">
+          <input type="text" id="comissoes-data-convite" placeholder="dd/mm/aaaa — dd/mm/aaaa" style="width:100%;cursor:pointer">
         </div>
-        <div class="form-group" style="flex:1;min-width:140px">
+        <div class="form-group" style="flex:1.2;min-width:180px">
           <label class="form-label">Data do pagamento</label>
-          <input type="date" id="comissoes-data-pagamento" style="width:100%">
+          <input type="text" id="comissoes-data-pagamento" placeholder="dd/mm/aaaa — dd/mm/aaaa" style="width:100%;cursor:pointer">
         </div>
         <div class="form-group" style="flex:0.6;min-width:110px">
           <label class="form-label">Status</label>
@@ -1825,7 +1827,7 @@
           </select>
         </div>
         <button class="btn btn-primary" onclick="renderComissoes()" style="height:34px;align-self:flex-end">Aplicar filtros</button>
-        <button class="btn btn-ghost" onclick="exportarComissoesCSV()" style="height:34px;align-self:flex-end;font-size:11px;padding:6px 12px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:#10b981;border-radius:6px;white-space:nowrap">📥 Exportar CSV</button>
+        <button class="btn btn-ghost" onclick="exportarComissoesCSV()" style="height:34px;align-self:flex-end;padding:6px 10px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:#10b981;border-radius:6px" title="Exportar CSV">📥</button>
       </div>
 
       <div class="comissoes-total" id="comissoes-total">Total de comissões = 0</div>
@@ -4189,6 +4191,22 @@ function getGanhoColumnId(){
 function openComissoes(){
   openModal('modal-comissoes');
   renderComissoes();
+  setTimeout(()=>{
+    ['comissoes-data-convite','comissoes-data-pagamento'].forEach(id=>{
+      const inp=document.getElementById(id);
+      if(inp._flatpickr) inp._flatpickr.destroy();
+      flatpickr(inp,{
+        mode:'range',
+        dateFormat:'Y-m-d',
+        locale:'pt',
+        showMonths:2,
+        conjunction:' a ',
+        altInput:true,
+        altFormat:'d/m/Y',
+        theme:'dark'
+      });
+    });
+  },100);
 }
 function renderComissoes(){
   const ganhoId=getGanhoColumnId();
@@ -4202,10 +4220,22 @@ function renderComissoes(){
     filtered=filtered.filter(l=>(l.clienteNome||'').toLowerCase().includes(search)||(l.leadNome||'').toLowerCase().includes(search));
   }
   if(dateConvite){
-    filtered=filtered.filter(l=>(l.dataConvite||'').toLowerCase().includes(dateConvite));
+    const parts=dateConvite.split(' to ');
+    const start=parts[0]||'';
+    const end=parts[1]||start;
+    filtered=filtered.filter(l=>{
+      const d=(l.dataConvite||'').slice(0,10);
+      return d>=start&&d<=end;
+    });
   }
   if(datePagamento){
-    filtered=filtered.filter(l=>(l.comissaoDataPagamento||'').toLowerCase().includes(datePagamento));
+    const parts=datePagamento.split(' to ');
+    const start=parts[0]||'';
+    const end=parts[1]||start;
+    filtered=filtered.filter(l=>{
+      const d=(l.comissaoDataPagamento||'').slice(0,10);
+      return d>=start&&d<=end;
+    });
   }
   if(statusFilter){
     filtered=filtered.filter(l=>(l.comissaoStatus||'pendente')===statusFilter);
@@ -4252,8 +4282,16 @@ function exportarComissoesCSV(){
   const statusFilter=document.getElementById('comissoes-status-filter')?.value||'';
   let filtered=ganhoLeads;
   if(search) filtered=filtered.filter(l=>(l.clienteNome||'').toLowerCase().includes(search)||(l.leadNome||'').toLowerCase().includes(search));
-  if(dateConvite) filtered=filtered.filter(l=>(l.dataConvite||'').toLowerCase().includes(dateConvite));
-  if(datePagamento) filtered=filtered.filter(l=>(l.comissaoDataPagamento||'').toLowerCase().includes(datePagamento));
+  if(dateConvite){
+    const parts=dateConvite.split(' to ');
+    const start=parts[0]||'', end=parts[1]||start;
+    filtered=filtered.filter(l=>{const d=(l.dataConvite||'').slice(0,10);return d>=start&&d<=end;});
+  }
+  if(datePagamento){
+    const parts=datePagamento.split(' to ');
+    const start=parts[0]||'', end=parts[1]||start;
+    filtered=filtered.filter(l=>{const d=(l.comissaoDataPagamento||'').slice(0,10);return d>=start&&d<=end;});
+  }
   if(statusFilter) filtered=filtered.filter(l=>(l.comissaoStatus||'pendente')===statusFilter);
   const rows=[];
   rows.push(['CLIENTE','LEAD','DATA DA INDICAÇÃO','DATA DO PAGAMENTO','STATUS','VALOR']);
@@ -5833,5 +5871,7 @@ function initKanbanDrag(){
 }
 init();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
 </body>
 </html>
