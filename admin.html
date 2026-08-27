@@ -1369,6 +1369,8 @@
       </div>
     </div>
     <div class="modal-footer">
+      <button class="btn btn-danger" onclick="confirmTrashLead()" style="padding:8px 12px;font-size:14px" title="Mover para lixeira">🗑️</button>
+      <div style="flex:1"></div>
       <button class="btn btn-ghost" onclick="closeModal('modal-lead')">Cancelar</button>
       <button class="btn btn-primary" onclick="saveLead()" id="btn-save-lead">💾 Salvar</button>
     </div>
@@ -3270,6 +3272,11 @@ function copiarPendentesWhatsApp(){
 }
 
 // ===== DELETE =====
+function confirmTrashLead(){
+  if(!currentLeadId) return;
+  confirmDelete(currentLeadId);
+  closeModal('modal-lead');
+}
 function confirmDelete(id){
   const lead=getLead(id); if(!lead) return;
   document.getElementById('confirm-icon').textContent='🗑️';
