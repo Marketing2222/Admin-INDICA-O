@@ -2087,6 +2087,25 @@
     <div class="changelog-body">
       <div class="changelog-version">
         <div class="changelog-version-head">
+          <span class="changelog-version-tag">v4.0</span>
+          <span class="changelog-version-date">27/08/2026</span>
+        </div>
+        <ul class="changelog-items">
+          <li>Header da campanha com countdown em tempo real</li>
+          <li>Carimbo "PAGO" visual nos cards do kanban e popup expandido</li>
+          <li>Reordenação e edição inline das Perguntas Frequentes</li>
+          <li>Filtro de data com flatpickr (calendário 2 meses lado a lado)</li>
+          <li>Botão lixeira no modal de configuração do lead</li>
+          <li>Controle de campanha (status, datas, bloqueio de cliente)</li>
+          <li>Favicon personalizado para a página de indicação</li>
+          <li>Cor do texto do rodapé configurável no admin</li>
+          <li>Select de etapa com texto branco no modal do lead</li>
+          <li>Correção: calendário inicializa corretamente no login</li>
+          <li>Correção: popup da coluna respeita filtro de mês selecionado</li>
+        </ul>
+      </div>
+      <div class="changelog-version">
+        <div class="changelog-version-head">
           <span class="changelog-version-tag">v3.0</span>
           <span class="changelog-version-date">24/08/2026</span>
         </div>
@@ -2138,8 +2157,9 @@
       </div>
       <div class="changelog-footer">Desenvolvido por Leonardo Araujo.</div>
     </div>
-    <div class="modal-footer" style="justify-content:center">
-      <button class="btn btn-primary" onclick="closeChangelog()" style="min-width:180px">✨ Entendido!</button>
+    <div class="modal-footer" style="justify-content:center;gap:12px">
+      <button class="btn btn-ghost" onclick="neverShowChangelog()" style="font-size:11px;padding:6px 14px">Não ver novamente</button>
+      <button class="btn btn-primary" onclick="closeChangelog()" style="min-width:140px">✨ Entendido!</button>
     </div>
   </div>
 </div>
@@ -3840,11 +3860,14 @@ function openChangelog(){
 }
 function closeChangelog(){
   closeModal('modal-changelog');
-  localStorage.setItem('changelog_seen','3.0');
+}
+function neverShowChangelog(){
+  localStorage.setItem('changelog_never_show','1');
+  closeModal('modal-changelog');
 }
 function checkChangelog(){
-  var seen = localStorage.getItem('changelog_seen');
-  if(seen !== '3.0') setTimeout(openChangelog, 600);
+  if(localStorage.getItem('changelog_never_show')) return;
+  setTimeout(openChangelog, 600);
 }
 
 // ===== PADDING =====
