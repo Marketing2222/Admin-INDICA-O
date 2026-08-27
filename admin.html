@@ -2980,6 +2980,7 @@ async function doLoginPage(){
     applyPrefs();
     applyLoginPagePrefs();
     enableAdmin();
+    initFilterBar();
     document.body.classList.add('ready');
     document.getElementById('login-screen').classList.add('hidden');
   } catch(e) {
