@@ -1103,11 +1103,14 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
       const lNome = String(l.cliente_nome || l.clienteNome || '').trim().toUpperCase();
       return lCpf === String(cli.cpf || '').replace(/\D/g, '') || lNome === String(cli.nome || '').trim().toUpperCase();
     });
-    if (isoInicio && isoFim) {
+    if (isoInicio || isoFim) {
       cliLeads = cliLeads.filter(l => {
         const raw = parseDateToISO(l.data_convite || l.dataConvite || l.criado_em || l.criadoEm || '');
         if (!raw) return false;
-        return raw >= isoInicio && raw <= isoFim;
+        if (isoInicio && isoFim) return raw >= isoInicio && raw <= isoFim;
+        if (isoInicio) return raw >= isoInicio;
+        if (isoFim) return raw <= isoFim;
+        return true;
       });
     }
     const numerosSorte = cliLeads.filter(l => l.numero_sorte).map(l => l.numero_sorte);
