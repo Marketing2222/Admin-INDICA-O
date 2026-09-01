@@ -1028,6 +1028,19 @@ app.post('/api/campanha/login', (req, res) => {
   if (client.campanha_bloqueado) return res.status(403).json({ error: 'Você não está autorizado a participar desta campanha.', code: 'bloqueado' });
   const leads = readStore('leads');
   const columns = readStore('columns');
+  const prefs = readObj('prefs');
+  const cp = prefs.campanha || {};
+  const dateInicio = cp.campanha_data_inicio || cp.campanhaDataInicio || '';
+  const dateFim = cp.campanha_data_fim || cp.campanhaDataFim || '';
+  function parseDateToISO(s) {
+    if (!s) return '';
+    s = String(s).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) { const p = s.split('/'); return p[2] + '-' + p[1] + '-' + p[0]; }
+    const d = new Date(s); return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+  }
+  const isoInicio = parseDateToISO(dateInicio);
+  const isoFim = parseDateToISO(dateFim);
   const colMap = {};
   columns.forEach(c => { colMap[c.id] = c.name; });
   const indicacoes = leads.filter(l => {
@@ -1036,6 +1049,14 @@ app.post('/api/campanha/login', (req, res) => {
     const lNome = String(l.cliente_nome || l.clienteNome || '').trim().toUpperCase();
     const cliNome = String(client.nome || '').trim().toUpperCase();
     return (lCpf && lCpf === cleanInput) || (lNum && lNum === cleanInput) || (lNome && lNome === cliNome);
+  }).filter(l => {
+    if (!isoInicio && !isoFim) return true;
+    const raw = parseDateToISO(l.data_convite || l.dataConvite || l.criado_em || l.criadoEm || '');
+    if (!raw) return false;
+    if (isoInicio && isoFim) return raw >= isoInicio && raw <= isoFim;
+    if (isoInicio) return raw >= isoInicio;
+    if (isoFim) return raw <= isoFim;
+    return true;
   });
   function mapStatus(colId) {
     const name = (colMap[colId] || colId || '').toLowerCase();
@@ -1085,14 +1106,6 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
 
   const isoInicio = parseDateToISO(dateInicio);
   const isoFim = parseDateToISO(dateFim);
-
-  console.log('[participants] query:', JSON.stringify(req.query));
-  console.log('[participants] prefs.campanha values:', JSON.stringify({campanhaDataInicio: cp.campanhaDataInicio, campanhaDataFim: cp.campanhaDataFim, campanha_data_inicio: cp.campanha_data_inicio, campanha_data_fim: cp.campanha_data_fim}));
-  console.log('[participants] resolved dateInicio:', dateInicio, 'dateFim:', dateFim);
-  console.log('[participants] isoInicio:', isoInicio, 'isoFim:', isoFim);
-  console.log('[participants] total leads:', leads.length, 'total clients:', clients.length);
-  const sampleDates = leads.slice(0, 5).map(l => ({dc: l.data_convite, ce: l.criado_em, mr: l.mes_referencia}));
-  console.log('[participants] sample lead dates:', JSON.stringify(sampleDates));
 
   const colMap = {};
   columns.forEach(c => { colMap[c.id] = c.name; });
