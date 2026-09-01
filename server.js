@@ -1075,15 +1075,6 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
   const dateInicio = req.query.dataInicio || cp.campanha_data_inicio || cp.campanhaDataInicio || '';
   const dateFim = req.query.dataFim || cp.campanha_data_fim || cp.campanhaDataFim || '';
 
-  console.log('[participants] query:', JSON.stringify(req.query));
-  console.log('[participants] cp keys:', Object.keys(cp));
-  console.log('[participants] dateInicio:', dateInicio, 'dateFim:', dateFim);
-  if (leads.length > 0) {
-    const sample = leads[0];
-    console.log('[participants] sample lead keys:', Object.keys(sample));
-    console.log('[participants] sample data_convite:', sample.data_convite, 'criado_em:', sample.criado_em, 'mes_referencia:', sample.mes_referencia);
-  }
-
   function parseDateToISO(s) {
     if (!s) return '';
     s = String(s).trim();
@@ -1091,6 +1082,17 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
     if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) { const p = s.split('/'); return p[2] + '-' + p[1] + '-' + p[0]; }
     const d = new Date(s); return isNaN(d) ? '' : d.toISOString().slice(0, 10);
   }
+
+  const isoInicio = parseDateToISO(dateInicio);
+  const isoFim = parseDateToISO(dateFim);
+
+  console.log('[participants] query:', JSON.stringify(req.query));
+  console.log('[participants] prefs.campanha values:', JSON.stringify({campanhaDataInicio: cp.campanhaDataInicio, campanhaDataFim: cp.campanhaDataFim, campanha_data_inicio: cp.campanha_data_inicio, campanha_data_fim: cp.campanha_data_fim}));
+  console.log('[participants] resolved dateInicio:', dateInicio, 'dateFim:', dateFim);
+  console.log('[participants] isoInicio:', isoInicio, 'isoFim:', isoFim);
+  console.log('[participants] total leads:', leads.length, 'total clients:', clients.length);
+  const sampleDates = leads.slice(0, 5).map(l => ({dc: l.data_convite, ce: l.criado_em, mr: l.mes_referencia}));
+  console.log('[participants] sample lead dates:', JSON.stringify(sampleDates));
 
   const colMap = {};
   columns.forEach(c => { colMap[c.id] = c.name; });
@@ -1104,8 +1106,6 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
   }
   const ganhoCol = columns.find(c => c.id === 'ganho' || (c.name || '').toLowerCase().includes('ganho'));
   const ganhoId = ganhoCol ? ganhoCol.id : 'ganho';
-  const isoInicio = parseDateToISO(dateInicio);
-  const isoFim = parseDateToISO(dateFim);
   const result = clients.map(cli => {
     let cliLeads = leads.filter(l => {
       const lCpf = String(l.cliente_cpf || '').replace(/\D/g, '');
