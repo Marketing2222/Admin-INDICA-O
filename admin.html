@@ -5672,7 +5672,16 @@ async function openSorteioPanel(){
   const el = document.getElementById('sorteio-content');
   el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">Carregando...</div>';
   try {
-    let participants = await api('GET', '/api/campanha/participants');
+    const cp = (state.prefs||{}).campanha||{};
+    const dateInicio = cp.campanhaDataInicio || '';
+    const dateFim = cp.campanhaDataFim || '';
+    let url = '/api/campanha/participants';
+    const params = [];
+    if(dateInicio) params.push('dataInicio='+encodeURIComponent(dateInicio));
+    if(dateFim) params.push('dataFim='+encodeURIComponent(dateFim));
+    if(params.length) url += '?'+params.join('&');
+
+    let participants = await api('GET', url);
     if (!participants || participants.length === 0) {
       el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">Nenhum participante com indicações ainda.</div>';
       return;
@@ -5696,6 +5705,17 @@ async function openSorteioPanel(){
       const totalNumeros = participants.reduce((s,p) => s + p.numeros_sorte.length, 0);
 
       let html = '';
+
+      // Period display
+      if(dateInicio || dateFim){
+        const fmtD = function(s){ if(!s) return ''; const p=s.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
+        const periodLabel = dateInicio && dateFim ? fmtD(dateInicio)+' — '+fmtD(dateFim) : dateInicio ? 'A partir de '+fmtD(dateInicio) : 'Até '+fmtD(dateFim);
+        html += '<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--radius-sm);background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);margin-bottom:14px">';
+        html += '<span style="font-size:13px">📅</span>';
+        html += '<span style="font-size:12px;font-weight:600;color:#f59e0b">'+escHtml(periodLabel)+'</span>';
+        html += '</div>';
+      }
+
       html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">';
       html += '<div style="text-align:center;padding:12px;border-radius:var(--radius);background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.15)"><div style="font-size:22px;font-weight:800;color:#3b82f6">'+totalPart+'</div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Participantes</div></div>';
       html += '<div style="text-align:center;padding:12px;border-radius:var(--radius);background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.15)"><div style="font-size:22px;font-weight:800;color:#10b981">'+totalLeads+'</div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">Indicações</div></div>';

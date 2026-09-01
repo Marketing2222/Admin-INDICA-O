@@ -1070,6 +1070,19 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
   const clients = readStore('clients');
   const leads = readStore('leads');
   const columns = readStore('columns');
+  const prefs = readObj('prefs');
+  const cp = prefs.campanha || {};
+  const dateInicio = req.query.dataInicio || cp.campanha_data_inicio || cp.campanhaDataInicio || '';
+  const dateFim = req.query.dataFim || cp.campanha_data_fim || cp.campanhaDataFim || '';
+
+  function parseDateToISO(s) {
+    if (!s) return '';
+    s = String(s).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) { const p = s.split('/'); return p[2] + '-' + p[1] + '-' + p[0]; }
+    const d = new Date(s); return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+  }
+
   const colMap = {};
   columns.forEach(c => { colMap[c.id] = c.name; });
   function mapStatus(colId) {
@@ -1082,12 +1095,21 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
   }
   const ganhoCol = columns.find(c => c.id === 'ganho' || (c.name || '').toLowerCase().includes('ganho'));
   const ganhoId = ganhoCol ? ganhoCol.id : 'ganho';
+  const isoInicio = parseDateToISO(dateInicio);
+  const isoFim = parseDateToISO(dateFim);
   const result = clients.map(cli => {
-    const cliLeads = leads.filter(l => {
+    let cliLeads = leads.filter(l => {
       const lCpf = String(l.cliente_cpf || '').replace(/\D/g, '');
       const lNome = String(l.cliente_nome || l.clienteNome || '').trim().toUpperCase();
       return lCpf === String(cli.cpf || '').replace(/\D/g, '') || lNome === String(cli.nome || '').trim().toUpperCase();
     });
+    if (isoInicio && isoFim) {
+      cliLeads = cliLeads.filter(l => {
+        const raw = parseDateToISO(l.data_convite || l.dataConvite || l.criado_em || l.criadoEm || '');
+        if (!raw) return false;
+        return raw >= isoInicio && raw <= isoFim;
+      });
+    }
     const numerosSorte = cliLeads.filter(l => l.numero_sorte).map(l => l.numero_sorte);
     const statusCounts = {};
     cliLeads.forEach(l => {
