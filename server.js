@@ -1075,6 +1075,15 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
   const dateInicio = req.query.dataInicio || cp.campanha_data_inicio || cp.campanhaDataInicio || '';
   const dateFim = req.query.dataFim || cp.campanha_data_fim || cp.campanhaDataFim || '';
 
+  console.log('[participants] query:', JSON.stringify(req.query));
+  console.log('[participants] cp keys:', Object.keys(cp));
+  console.log('[participants] dateInicio:', dateInicio, 'dateFim:', dateFim);
+  if (leads.length > 0) {
+    const sample = leads[0];
+    console.log('[participants] sample lead keys:', Object.keys(sample));
+    console.log('[participants] sample data_convite:', sample.data_convite, 'criado_em:', sample.criado_em, 'mes_referencia:', sample.mes_referencia);
+  }
+
   function parseDateToISO(s) {
     if (!s) return '';
     s = String(s).trim();
