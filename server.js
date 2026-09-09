@@ -1120,10 +1120,14 @@ app.get('/api/campanha/participants', requireAuth, (req, res) => {
   const ganhoCol = columns.find(c => c.id === 'ganho' || (c.name || '').toLowerCase().includes('ganho'));
   const ganhoId = ganhoCol ? ganhoCol.id : 'ganho';
   const result = clients.map(cli => {
+    const cliCpf = String(cli.cpf || '').replace(/\D/g, '');
+    const cliNome = String(cli.nome || '').trim().toUpperCase();
     let cliLeads = leads.filter(l => {
       const lCpf = String(l.cliente_cpf || '').replace(/\D/g, '');
       const lNome = String(l.cliente_nome || l.clienteNome || '').trim().toUpperCase();
-      return lCpf === String(cli.cpf || '').replace(/\D/g, '') || lNome === String(cli.nome || '').trim().toUpperCase();
+      if (cliCpf && lCpf && lCpf === cliCpf) return true;
+      if (cliNome && lNome && lNome === cliNome) return true;
+      return false;
     });
     if (isoInicio || isoFim) {
       cliLeads = cliLeads.filter(l => {
