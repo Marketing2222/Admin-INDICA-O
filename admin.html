@@ -4562,20 +4562,23 @@ function exportarComissoesCSV(){
   }
   if(statusFilter) filtered=filtered.filter(l=>(l.comissaoStatus||'pendente')===statusFilter);
   const rows=[];
-  rows.push(['CLIENTE','LEAD','DATA DA INDICAÇÃO','DATA DO PAGAMENTO','STATUS','VALOR']);
+  rows.push(['CLIENTE','LEAD','DATA DA INDICAÇÃO','DATA DO PAGAMENTO','O CLIENTE RECEBE','STATUS','VALOR']);
   filtered.forEach(l=>{
+    const forma=l.comissaoFormaPagamento||'';
+    const formaLabel=forma==='pix'?'PIX':forma==='desconto'?'DESCONTO':forma==='outros'?'Outros':'';
     rows.push([
       l.clienteNome||'',
       l.leadNome||'',
       fmtDateBR(l.dataConvite||l.criadoEm||''),
       l.comissaoDataPagamento?fmtDateBR(l.comissaoDataPagamento):'',
+      formaLabel,
       l.comissaoStatus==='pago'?'Pago':'Pendente',
       l.comissaoValor||'0,00'
     ]);
   });
   if(typeof XLSX!=='undefined'){
     const ws=XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols']=[{wch:35},{wch:35},{wch:18},{wch:18},{wch:12},{wch:12}];
+    ws['!cols']=[{wch:35},{wch:35},{wch:18},{wch:18},{wch:18},{wch:12},{wch:12}];
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,ws,'Comissões');
     XLSX.writeFile(wb,'comissoes_'+new Date().toISOString().slice(0,10)+'.xlsx');
