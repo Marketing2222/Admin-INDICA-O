@@ -5928,7 +5928,17 @@ async function openSorteioPanel(){
       html += '</div>';
 
       // Result count
-      if(searchQuery) html += '<div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">'+filtered.length+' resultado'+(filtered.length!==1?'s':'')+' para "'+escHtml(searchQuery)+'"</div>';
+      html += '<div id="sorteio-result-count" style="font-size:11px;color:var(--text-muted);margin-bottom:10px">'+(searchQuery?filtered.length+' resultado'+(filtered.length!==1?'s':'')+' para "'+escHtml(searchQuery)+'"':'')+'</div>';
+
+      html += '<div id="sorteio-list"></div>';
+      el.innerHTML = html;
+      renderSorteioList(filtered);
+    }
+
+    function renderSorteioList(filtered){
+      var listEl = document.getElementById('sorteio-list');
+      if(!listEl) return;
+      let html = '';
 
       // Participant cards
       filtered.forEach(p => {
@@ -5970,13 +5980,26 @@ async function openSorteioPanel(){
         }
         html += '</div>';
       });
-      el.innerHTML = html;
+      listEl.innerHTML = html;
+    }
+
+    function getFilteredParticipants(){
+      return participants.filter(p => {
+        if(!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return (p.nome||'').toLowerCase().includes(q) || (p.cpf||'').includes(q);
+      }).sort(function(a,b){
+        if(sortBy==='numeros') return b.numeros_sorte.length-a.numeros_sorte.length||b.total-a.total;
+        if(sortBy==='indicacoes') return b.total-a.total||b.numeros_sorte.length-a.numeros_sorte.length;
+        if(sortBy==='nome') return (a.nome||'').localeCompare(b.nome||'');
+        return 0;
+      });
     }
 
     // Expose functions globally
-    window.sorteioFilterChange = function(val){ searchQuery=val; renderSorteio(); };
-    window.sorteioSortChange = function(val){ sortBy=val; renderSorteio(); };
-    window.toggleSorteioParticipant = function(id){ expandedParticipants[id]=!expandedParticipants[id]; renderSorteio(); };
+    window.sorteioFilterChange = function(val){ searchQuery=val; var filtered=getFilteredParticipants(); renderSorteioList(filtered); var rc=document.getElementById('sorteio-result-count'); if(rc) rc.innerHTML=searchQuery?filtered.length+' resultado'+(filtered.length!==1?'s':'')+' para "'+escHtml(searchQuery)+'"':''; };
+    window.sorteioSortChange = function(val){ sortBy=val; renderSorteioList(getFilteredParticipants()); };
+    window.toggleSorteioParticipant = function(id){ expandedParticipants[id]=!expandedParticipants[id]; renderSorteioList(getFilteredParticipants()); };
     window.exportarSorteioExcel = function(){
       var headers = ['PARTICIPANTES;CPF;INDICAÇÕES;STATUS DO LEAD;NÚMEROS DA SORTE'];
       var lines = [];
