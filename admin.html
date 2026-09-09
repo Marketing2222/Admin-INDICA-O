@@ -1110,6 +1110,198 @@
       transition: all 0.25s;
     }
     .sidebar-toggle.active .sidebar-toggle-knob { transform: translateX(16px); background: #fff; }
+    /* ===== MOBILE RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      :root { --col-width: calc(100vw - 24px); --header-h: 48px; }
+
+      /* Header */
+      #app-header { padding: 4px 8px; gap: 4px; }
+      .logo-text { display: none; }
+      .header-center { gap: 4px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -ms-overflow-style: none; }
+      .header-center::-webkit-scrollbar { display: none; }
+      .header-right { gap: 4px; }
+      .header-right a, .header-right button { padding: 5px 8px !important; font-size: 10px !important; }
+      .header-divider { display: none; }
+
+      /* Toolbar */
+      .header-toolbar { gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+      .header-toolbar::-webkit-scrollbar { display: none; }
+      .toolbar-btn { padding: 6px 8px !important; font-size: 10px !important; min-height: 34px; }
+      .toolbar-btn svg { width: 14px; height: 14px; }
+      .dropdown-content { position: fixed; left: 8px !important; right: 8px !important; top: auto !important; bottom: 8px !important; width: auto !important; min-width: 0 !important; border-radius: 12px !important; max-height: 60vh; overflow-y: auto; z-index: 500; }
+      .dropdown:hover .dropdown-content { display: none; }
+      .dropdown-content.show { display: flex; }
+
+      /* Filters */
+      .filter-group { gap: 4px; }
+      .filter-input { width: 120px !important; font-size: 11px !important; padding: 5px 8px !important; }
+      .filter-label { font-size: 9px; }
+      #btn-search { padding: 6px 8px !important; font-size: 10px !important; min-height: 34px; }
+      #search-bar { width: calc(100vw - 16px) !important; left: 0 !important; right: 0 !important; }
+      #header-date-range { width: 140px !important; font-size: 10px !important; padding: 5px 8px !important; }
+      #btn-clients-panel, #btn-comissoes { padding: 5px 8px !important; font-size: 14px !important; min-height: 34px; }
+
+      /* Kanban Board */
+      #board-wrapper { overflow: visible; }
+      #kanban-board { padding: 8px; gap: 8px; overflow: visible; }
+      .kanban-row { flex-direction: column; gap: 8px; overflow-x: hidden; overflow-y: visible; cursor: default; }
+      .kanban-column {
+        flex: 0 0 auto !important; min-width: 0 !important; max-width: 100% !important; width: 100% !important;
+        max-height: none !important; overflow: visible;
+      }
+      .col-header { padding: 10px 12px; }
+      .col-title { font-size: 13px; }
+      .col-count { font-size: 11px; padding: 2px 8px; }
+      .col-expand-btn { width: 30px; height: 30px; font-size: 14px; }
+      .cards-container { padding: 6px; max-height: 50vh; overflow-y: auto; }
+
+      /* Lead Cards */
+      .lead-card { padding: 12px; min-height: 44px; }
+      .card-lead-name { font-size: 13px; }
+      .card-row { font-size: 11px; }
+      .card-action-btn { width: 30px; height: 30px; }
+
+      /* Modals */
+      .modal-overlay { padding: 8px; align-items: flex-end; }
+      .modal-box { border-radius: 16px 16px 0 0; max-height: 90vh; }
+      .modal-header { padding: 14px 16px 12px; }
+      .modal-title { font-size: 15px; }
+      .modal-body { padding: 14px 16px; }
+      .modal-footer { padding: 12px 16px; flex-wrap: wrap; gap: 6px; }
+      .modal-close { width: 36px; height: 36px; font-size: 16px; }
+      #modal-lead { max-width: 100%; }
+      #modal-columns { max-width: 100%; }
+      #modal-confirm { max-width: 100%; }
+      #modal-api-config { max-width: 100%; }
+
+      /* Forms */
+      .form-group { gap: 6px; }
+      .form-label { font-size: 11px; }
+      .form-control { padding: 12px 14px; font-size: 15px; min-height: 44px; }
+      textarea.form-control { min-height: 80px; }
+      .form-row { grid-template-columns: 1fr; gap: 10px; }
+      .form-row-3 { grid-template-columns: 1fr; gap: 10px; }
+
+      /* Buttons */
+      .btn { padding: 12px 20px; font-size: 14px; min-height: 44px; }
+      .btn-primary { box-shadow: 0 2px 8px rgba(59,130,246,0.3); }
+
+      /* Toggle */
+      .toggle-row { padding: 14px 16px; }
+      .toggle-label { font-size: 14px; }
+      .toggle-sub { font-size: 12px; }
+      .toggle-switch { width: 50px; height: 28px; }
+      .toggle-switch::after { width: 20px; height: 20px; top: 3px; left: 3px; }
+      .toggle-switch.on::after { transform: translateX(22px); }
+
+      /* Dashboard */
+      .dash-grid { grid-template-columns: 1fr; gap: 8px; }
+      .dash-kpis-col { gap: 6px; }
+      .dash-kpis-row { flex-direction: column; gap: 6px; }
+      .dash-kpi { padding: 12px 10px; }
+      .dash-kpi-val { font-size: 22px; }
+      .dash-kpi-label { font-size: 9px; }
+      .dash-charts-col { flex-direction: column; }
+      .dash-chart-card { padding: 12px; }
+      .dash-ranking-col { padding: 12px; }
+      #dashboard-panel.open { max-height: 80vh; }
+      #dashboard-content { padding: 10px 12px; }
+
+      /* Side Panels */
+      #clients-panel { width: 100% !important; right: -100% !important; }
+      #clients-panel.open { right: 0 !important; }
+      .side-panel-left { width: 100% !important; left: -100% !important; }
+      .side-panel-left.open { left: 0 !important; }
+
+      /* Client items */
+      .client-item { padding: 12px; gap: 8px; }
+      .client-item-name { font-size: 13px; }
+      .client-action-btn { width: 32px; height: 32px; }
+
+      /* Column popup */
+      .column-popup { width: calc(100vw - 16px) !important; left: 8px !important; right: 8px !important; max-height: 80vh; }
+
+      /* Client edit popup */
+      #client-edit-popup, #add-client-popup { width: calc(100vw - 16px) !important; left: 8px !important; right: 8px !important; }
+
+      /* Toast */
+      #toast-container { bottom: 12px; right: 12px; left: 12px; align-items: stretch; }
+      .toast { max-width: 100%; font-size: 13px; padding: 12px 16px; }
+
+      /* Column manage */
+      .column-manage-item { padding: 12px; gap: 10px; }
+      .col-manage-color-btn { width: 24px; height: 24px; }
+      .col-manage-name { font-size: 13px; }
+      .col-manage-btn { width: 32px; height: 32px; font-size: 14px; }
+
+      /* Timeline */
+      .timeline::before { left: 50px; }
+      .timeline-date { width: 45px; font-size: 8px; }
+      .timeline-dot { width: 12px; height: 12px; margin-left: 5px; margin-right: 5px; }
+      .timeline-content { padding: 10px; }
+
+      /* Logo upload */
+      .logo-upload-area { padding: 16px; }
+      .logo-preview { width: 56px; height: 56px; }
+
+      /* Login screen */
+      #login-screen { flex-direction: column; }
+      .login-left { flex: none; height: 180px; }
+      .login-left-content { padding: 20px; }
+      .login-left-content h2 { font-size: 20px; }
+      .login-left-content p { font-size: 13px; }
+      .login-right { width: 100%; min-width: 0; padding: 24px 16px; }
+      .login-form-title { font-size: 20px; }
+      .login-form-group input { padding: 14px; font-size: 16px; min-height: 48px; }
+      .login-form-btn { padding: 14px; font-size: 16px; min-height: 48px; }
+
+      /* Sidebar */
+      .sidebar-panel { width: 280px; }
+      .sidebar-item { padding: 12px 18px; font-size: 14px; min-height: 44px; }
+
+      /* Search bar */
+      #search-input { font-size: 16px !important; padding: 10px 12px !important; }
+
+      /* Misc adjustments */
+      .bg-glow { display: none; }
+
+      /* Tab menu for bottom nav on mobile */
+      .mobile-bottom-nav {
+        display: flex !important;
+        position: fixed; bottom: 0; left: 0; right: 0;
+        background: var(--bg-surface); border-top: 1px solid var(--border);
+        z-index: 150; padding: 4px 0 env(safe-area-inset-bottom, 4px);
+        justify-content: space-around; align-items: center;
+      }
+      .mobile-nav-btn {
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        padding: 6px 10px; border-radius: 8px; border: none; background: none;
+        color: var(--text-muted); font-size: 9px; font-weight: 600;
+        cursor: pointer; transition: color 0.2s; min-width: 56px;
+      }
+      .mobile-nav-btn.active { color: var(--accent-blue); }
+      .mobile-nav-btn svg { width: 20px; height: 20px; stroke: currentColor; }
+      body { padding-bottom: 64px; }
+    }
+
+    /* Mobile bottom nav - hidden on desktop */
+    .mobile-bottom-nav { display: none; }
+
+    /* Tablet */
+    @media (min-width: 769px) and (max-width: 1024px) {
+      :root { --col-width: calc((100vw - 86px) / 4); }
+      .filter-input { width: 160px; }
+    }
+
+    @media (max-width: 480px) {
+      :root { --header-h: 44px; }
+      .header-logo { gap: 4px; }
+      .logo-icon { width: 22px; height: 22px; font-size: 11px; border-radius: 6px; }
+      .modal-box { border-radius: 12px 12px 0 0; }
+      .modal-body { padding: 12px; }
+      .form-control { padding: 11px 12px; font-size: 16px; }
+    }
+
   </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -5970,6 +6162,71 @@ function initKanbanDrag(){
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
 <script>
 init();
+</script>
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-bottom-nav" id="mobile-bottom-nav">
+  <button class="mobile-nav-btn active" onclick="mobileNavAction('kanban')" id="mobnav-kanban">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Kanban
+  </button>
+  <button class="mobile-nav-btn" onclick="mobileNavAction('add')" id="mobnav-add">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo
+  </button>
+  <button class="mobile-nav-btn" onclick="mobileNavAction('search')" id="mobnav-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Buscar
+  </button>
+  <button class="mobile-nav-btn" onclick="mobileNavAction('clients')" id="mobnav-clients">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Clientes
+  </button>
+  <button class="mobile-nav-btn" onclick="mobileNavAction('menu')" id="mobnav-menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    Menu
+  </button>
+</nav>
+<script>
+function mobileNavAction(action) {
+  document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
+  if (action === 'kanban') {
+    document.getElementById('mobnav-kanban').classList.add('active');
+    var dp = document.getElementById('dashboard-panel');
+    if (dp && dp.classList.contains('open')) toggleDashboard();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'add') {
+    document.getElementById('mobnav-add').classList.add('active');
+    openAddLead();
+  } else if (action === 'search') {
+    document.getElementById('mobnav-search').classList.add('active');
+    toggleSearch();
+  } else if (action === 'clients') {
+    document.getElementById('mobnav-clients').classList.add('active');
+    openClientsPanel();
+  } else if (action === 'menu') {
+    document.getElementById('mobnav-menu').classList.add('active');
+    openSidebar();
+  }
+}
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  document.querySelectorAll('.dropdown').forEach(function(dd) {
+    var btn = dd.querySelector('button');
+    if (btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var content = dd.querySelector('.dropdown-content');
+        if (content) {
+          var isOpen = content.classList.contains('show');
+          document.querySelectorAll('.dropdown-content.show').forEach(function(c) { c.classList.remove('show'); });
+          if (!isOpen) content.classList.add('show');
+        }
+      });
+    }
+  });
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.dropdown-content.show').forEach(function(c) { c.classList.remove('show'); });
+  });
+}
 </script>
 </body>
 </html>
