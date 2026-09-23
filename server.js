@@ -430,6 +430,32 @@ app.delete('/api/leads/:id', (req, res) => {
   writeStore('leads', list);
   res.json({ ok: true });
 });
+app.post('/api/leads/:id/numero-sorte', (req, res) => {
+  const regenerate = !!(req.body && req.body.regenerate);
+  const freshList = readStore('leads');
+  const freshIdx = freshList.findIndex(x => x.id === req.params.id);
+  if (freshIdx === -1) return res.status(404).json({ error: 'Lead não encontrado' });
+  const columns = readStore('columns');
+  const ganhoCol = columns.find(c => c.id === 'ganho' || (c.name || '').toLowerCase().includes('ganho'));
+  const ganhoId = ganhoCol ? ganhoCol.id : 'ganho';
+  const lead = freshList[freshIdx];
+  const col = lead.column_id || lead.columnId || lead.etapa || lead.status || '';
+  if (col !== ganhoId) return res.status(400).json({ error: 'Lead não está na coluna Ganho' });
+  if (lead.numero_sorte && !regenerate) return res.json({ ok: true, lead, unchanged: true });
+  const newNum = generateUniqueNumeroSorte(freshList);
+  if (newNum === null) {
+    return res.status(500).json({ error: 'Espaço de números da sorte esgotado. Não foi possível atribuir um número único.' });
+  }
+  lead.numero_sorte = newNum;
+  if (!lead.historico) lead.historico = [];
+  lead.historico.push({
+    data: new Date().toISOString(),
+    acao: regenerate ? 'numero_sorte_regenerado' : 'numero_sorte_atribuido',
+    detalhes: `Número da sorte #${newNum} ${regenerate ? 'regenerado' : 'atribuído'}`
+  });
+  writeStore('leads', freshList);
+  res.json({ ok: true, lead });
+});
 
 // ---------- TRASH ----------
 app.get('/api/trash', (req, res) => { res.json(readStore('trash')); });

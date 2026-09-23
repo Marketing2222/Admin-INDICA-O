@@ -662,7 +662,8 @@
     .col-manage-btn:hover { background: var(--bg-card); color: var(--text-primary); }
 
     /* ===== CONFIRM ===== */
-    #modal-confirm { max-width: 360px; z-index: 2000 !important; }
+    #modal-confirm { max-width: 360px; z-index: 20000 !important; }
+    #modal-sorteio-check { z-index: 10002; }
     .confirm-icon { font-size: 42px; text-align: center; margin-bottom: 12px; }
     .confirm-msg  { font-size: 14px; color: var(--text-secondary); text-align: center; line-height: 1.6; }
 
@@ -1635,6 +1636,25 @@
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-confirm')">Cancelar</button>
       <button class="btn btn-danger" id="confirm-ok-btn" onclick="confirmAction()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: CONFERIR SORTEIO ===== -->
+<div class="modal-overlay" id="modal-sorteio-check">
+  <div class="modal-box" style="max-width:560px">
+    <div class="modal-header">
+      <h2 class="modal-title">🔍 Conferir &amp; Corrigir Sorteio</h2>
+      <button class="modal-close" onclick="closeModal('modal-sorteio-check')">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:70vh;overflow-y:auto">
+      <div id="sorteio-check-summary"></div>
+      <div id="sorteio-check-issues"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-sorteio-check')">Fechar</button>
+      <button class="btn btn-ghost" onclick="runSorteioCheck()">🔄 Atualizar</button>
+      <button class="btn btn-primary" id="sorteio-check-fixall-btn" onclick="sorteioFixAll()" style="display:none"></button>
     </div>
   </div>
 </div>
@@ -5927,7 +5947,8 @@ async function openSorteioPanel(){
       html += '<button onclick="sorteioSortChange(\'numeros\')" style="padding:5px 12px;border-radius:20px;border:1px solid '+(sortBy==='numeros'?'#f59e0b':'var(--border)')+';background:'+(sortBy==='numeros'?'rgba(245,158,11,0.15)':'transparent')+';color:'+(sortBy==='numeros'?'#f59e0b':'var(--text-secondary)')+';font-size:11px;font-weight:600;cursor:pointer">🏆 Mais números</button>';
       html += '<button onclick="sorteioSortChange(\'indicacoes\')" style="padding:5px 12px;border-radius:20px;border:1px solid '+(sortBy==='indicacoes'?'#10b981':'var(--border)')+';background:'+(sortBy==='indicacoes'?'rgba(16,185,129,0.15)':'transparent')+';color:'+(sortBy==='indicacoes'?'#10b981':'var(--text-secondary)')+';font-size:11px;font-weight:600;cursor:pointer">📋 Mais indicações</button>';
       html += '<button onclick="sorteioSortChange(\'nome\')" style="padding:5px 12px;border-radius:20px;border:1px solid '+(sortBy==='nome'?'#3b82f6':'var(--border)')+';background:'+(sortBy==='nome'?'rgba(59,130,246,0.15)':'transparent')+';color:'+(sortBy==='nome'?'#3b82f6':'var(--text-secondary)')+';font-size:11px;font-weight:600;cursor:pointer">🔤 A-Z</button>';
-      html += '<button onclick="exportarSorteioExcel()" style="margin-left:auto;padding:5px 12px;border-radius:20px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:#10b981;font-size:11px;font-weight:600;cursor:pointer">📥 Excel</button>';
+      html += '<button onclick="openSorteioCheck()" style="margin-left:auto;padding:5px 12px;border-radius:20px;border:1px solid rgba(245,158,11,0.35);background:rgba(245,158,11,0.1);color:#f59e0b;font-size:11px;font-weight:600;cursor:pointer">🔍 Conferir &amp; Corrigir</button>';
+      html += '<button onclick="exportarSorteioExcel()" style="padding:5px 12px;border-radius:20px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:#10b981;font-size:11px;font-weight:600;cursor:pointer">📥 Excel</button>';
       html += '</div>';
 
       // Result count
@@ -6039,6 +6060,240 @@ async function openSorteioPanel(){
   }
 }
 function closeSorteioPanel(){ document.getElementById('panel-sorteio').classList.remove('open'); }
+
+// ===== SORTEIO: CONFERIR & CORRIGIR =====
+let sorteioCheckIssues = [];
+function openSorteioCheck(){ openModal('modal-sorteio-check'); runSorteioCheck(); }
+function sorteioConfirmBox(title,msg,cb){
+  document.getElementById('confirm-title').textContent=title;
+  document.getElementById('confirm-msg').textContent=msg;
+  confirmCallback=cb;
+  openModal('modal-confirm');
+}
+async function runSorteioCheck(){
+  const sumEl=document.getElementById('sorteio-check-summary');
+  const issEl=document.getElementById('sorteio-check-issues');
+  const fixBtn=document.getElementById('sorteio-check-fixall-btn');
+  sumEl.innerHTML='<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px">Analisando...</div>';
+  issEl.innerHTML='';
+  fixBtn.style.display='none';
+  try{ state.leads=toCamel(await api('GET','/api/leads')); }catch(e){}
+  const leads=state.leads||[], clis=clients||[];
+  const cp=(state.prefs||{}).campanha||{};
+  const isoInicio=parseDateToISO(cp.campanhaDataInicio||'');
+  const isoFim=parseDateToISO(cp.campanhaDataFim||'');
+  const ganhoId=getGanhoColumnId();
+  const filterCliente=(document.getElementById('filter-cliente')?.value||'').toLowerCase();
+  const filterLead=(document.getElementById('filter-lead-nome')?.value||'').toLowerCase();
+  const searchQ=(document.getElementById('search-input')?.value||'').toLowerCase();
+  const digits=s=>String(s||'').replace(/\D/g,'');
+  const up=s=>String(s||'').trim().toUpperCase();
+  const campPeriodOk=l=>{
+    if(!isoInicio&&!isoFim) return true;
+    const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+    if(!raw) return false;
+    if(isoInicio&&isoFim) return raw>=isoInicio&&raw<=isoFim;
+    if(isoInicio) return raw>=isoInicio;
+    return raw<=isoFim;
+  };
+  const quadPeriodOk=l=>{
+    if(!(calDateStart&&calDateEnd)) return true;
+    const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+    if(!raw) return false;
+    return raw>=calDateStart&&raw<=calDateEnd;
+  };
+  const quadTextOk=l=>{
+    if(searchQ&&!((l.leadNome||'').toLowerCase().includes(searchQ)||(l.clienteNome||'').toLowerCase().includes(searchQ)||(l.leadWhatsapp||'').toLowerCase().includes(searchQ))) return false;
+    if(filterCliente&&!(l.clienteNome||'').toLowerCase().includes(filterCliente)) return false;
+    if(filterLead&&!(l.leadNome||'').toLowerCase().includes(filterLead)) return false;
+    return true;
+  };
+  const matchedClients=l=>{
+    const lCpf=digits(l.clienteCpf), lNome=up(l.clienteNome);
+    return clis.filter(c=>{
+      const cCpf=digits(c.cpf), cNome=up(c.nome);
+      if(cCpf&&lCpf&&lCpf===cCpf) return true;
+      if(cNome&&lNome&&lNome===cNome) return true;
+      return false;
+    });
+  };
+  const fmtD=s=>{ if(!s) return '—'; const p=s.split('-'); return p[2]+'/'+p[1]; };
+  const issues=[];
+  let painelTotal=0, quadroTotal=0;
+  leads.forEach(l=>{
+    const isGanho=l.columnId===ganhoId;
+    const hasNum=!!l.numeroSorte;
+    const campOk=campPeriodOk(l);
+    const mc=(hasNum&&campOk)?matchedClients(l):[];
+    const painelC=(hasNum&&campOk)?mc.length:0;
+    const quadroC=(isGanho&&quadPeriodOk(l)&&quadTextOk(l))?1:0;
+    painelTotal+=painelC;
+    quadroTotal+=quadroC;
+    const diff=painelC-quadroC;
+    if(diff===0) return;
+    const tags=[], acts=[], seen={};
+    const addTag=(t,c)=>{ if(!seen[t]){ seen[t]=1; tags.push({t,c}); } };
+    const addAct=(k,l2,auto,msg)=>{ if(!acts.some(a=>a.k===k)) acts.push({k,l:l2,auto:!!auto,msg:msg||''}); };
+    if(diff>0){
+      if(hasNum&&!isGanho){ addTag('Número órfão — fora da coluna Ganho','#ef4444'); addAct('remove-num','❌ Remover número',true,'Remover o número da sorte #'+l.numeroSorte+' deste lead? Ele está fora da coluna Ganho.'); }
+      if(isGanho&&hasNum&&campOk){
+        if(mc.length>=2){ addTag('Vinculado a '+mc.length+' participantes','#c026d3'); addAct('open-lead','✏️ Abrir lead',false); }
+        if(!quadPeriodOk(l)){
+          addTag('Fora do período do quadro','#3b82f6');
+          if(isoInicio&&isoFim) addAct('set-period','📅 Filtrar quadro: '+fmtD(isoInicio)+'–'+fmtD(isoFim),true,'Aplicar o período da campanha ('+fmtD(isoInicio)+'–'+fmtD(isoFim)+') ao filtro do quadro?');
+        } else if(!quadTextOk(l)){
+          addTag('Excluído pelos filtros/busca do quadro','#3b82f6');
+          addAct('clear-filters','🧹 Limpar filtros do quadro',true,'Limpar a busca e os filtros do quadro para exibir este lead?');
+        }
+        if(mc.length===0){ addTag('Sem participante vinculado (CPF/nome não casa)','#f59e0b'); addAct('open-lead','✏️ Abrir lead',false); }
+      }
+    }
+    if(diff<0){
+      if(isGanho&&!hasNum){
+        addTag('Ganho sem número da sorte','#f59e0b');
+        if(campOk&&matchedClients(l).length>0) addAct('gen-num','🎲 Gerar número',true,'Gerar um número da sorte para este lead?');
+        else addAct('open-lead','✏️ Abrir lead',false);
+      }
+      if(isGanho&&hasNum&&!campOk){ addTag('Fora do período da campanha — painel ignora','#f59e0b'); addAct('open-lead','✏️ Abrir lead',false); }
+      if(isGanho&&hasNum&&campOk&&mc.length===0){ addTag('Sem participante vinculado — número não aparece no painel','#f59e0b'); addAct('open-lead','✏️ Abrir lead',false); }
+    }
+    if(tags.length===0){ addTag('Divergência não classificada','#6b7280'); addAct('open-lead','✏️ Abrir lead',false); }
+    issues.push({lead:l,diff,tags,acts});
+  });
+  const byNum={};
+  leads.forEach(l=>{ if(l.numeroSorte){ (byNum[l.numeroSorte]=byNum[l.numeroSorte]||[]).push(l); } });
+  Object.keys(byNum).forEach(num=>{
+    const arr=byNum[num];
+    if(arr.length<2) return;
+    const inG=arr.filter(l=>l.columnId===ganhoId);
+    const acts=[];
+    if(inG.length>=2) acts.push({k:'regen-dup',l:'🎲 Gerar novo número (manter #'+num+' só em 1 lead)',auto:true,msg:'Gerar um novo número para '+(inG.length-1)+' lead(s)? O #'+num+' fica só no primeiro.',ids:inG.slice(1).map(l=>l.id)});
+    acts.push({k:'open-lead',l:'✏️ Abrir lead',auto:false});
+    issues.push({lead:arr[0],diff:0,tags:[{t:'Número #'+num+' em '+arr.length+' leads (duplicado)',c:'#c026d3'}],acts});
+  });
+  const byId={};
+  leads.forEach(l=>{ (byId[l.id]=byId[l.id]||[]).push(l); });
+  Object.keys(byId).forEach(id=>{
+    const arr=byId[id];
+    if(arr.length<2) return;
+    issues.push({lead:arr[0],diff:0,tags:[{t:'Mesmo ID '+arr.length+'× — provável importação duplicada',c:'#ef4444'}],acts:[{k:'open-lead',l:'✏️ Abrir lead',auto:false}]});
+  });
+  leads.forEach(l=>{
+    if(!l.numeroSorte||l.columnId===ganhoId) return;
+    if(issues.some(is=>is.lead.id===l.id&&is.acts.some(a=>a.k==='remove-num'))) return;
+    issues.push({lead:l,diff:0,tags:[{t:'Número órfão fora da Ganho (sem efeito no total)',c:'#ef4444'}],acts:[{k:'remove-num',l:'❌ Remover número',auto:true,msg:'Remover o número da sorte #'+l.numeroSorte+' deste lead? Ele está fora da coluna Ganho.'}]});
+  });
+  sorteioCheckIssues=issues;
+  let autoN=0;
+  issues.forEach(is=>is.acts.forEach(a=>{ if(a.auto) autoN++; }));
+  const diffTotal=painelTotal-quadroTotal;
+  let sumHtml='';
+  sumHtml+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">';
+  sumHtml+='<div style="text-align:center;padding:10px;border-radius:var(--radius);background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2)"><div style="font-size:20px;font-weight:800;color:#f59e0b">'+painelTotal+'</div><div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">Painel (números)</div></div>';
+  sumHtml+='<div style="text-align:center;padding:10px;border-radius:var(--radius);background:rgba(5,150,105,0.08);border:1px solid rgba(5,150,105,0.2)"><div style="font-size:20px;font-weight:800;color:#059669">'+quadroTotal+'</div><div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">Quadro (Ganho)</div></div>';
+  sumHtml+='<div style="text-align:center;padding:10px;border-radius:var(--radius);background:'+(diffTotal===0?'rgba(16,185,129,0.08)':'rgba(239,68,68,0.08)')+';border:1px solid '+(diffTotal===0?'rgba(16,185,129,0.25)':'rgba(239,68,68,0.25)')+'"><div style="font-size:20px;font-weight:800;color:'+(diffTotal===0?'#10b981':'#ef4444')+'">'+(diffTotal>0?'+':'')+diffTotal+'</div><div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">Diferença</div></div>';
+  sumHtml+='</div>';
+  const perLine='📅 Campanha: '+(isoInicio||isoFim?fmtD(isoInicio)+'–'+fmtD(isoFim):'sem período')+' · Quadro: '+(calDateStart&&calDateEnd?fmtD(calDateStart)+'–'+fmtD(calDateEnd):'sem filtro')+(searchQ||filterCliente||filterLead?' · <span style="color:#f59e0b">filtros de texto ativos</span>':'');
+  sumHtml+='<div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">'+perLine+'</div>';
+  if(diffTotal===0&&issues.length===0){
+    sumHtml+='<div style="padding:12px;border-radius:var(--radius);background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);color:#10b981;font-size:12px;font-weight:600;text-align:center">✓ Painel e quadro batem — nenhuma divergência encontrada.</div>';
+  }
+  sumEl.innerHTML=sumHtml;
+  if(issues.length>0){
+    let h='<div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 8px">Divergências ('+issues.length+')</div>';
+    issues.forEach((is,i)=>{
+      const l=is.lead;
+      const pname=l.leadNome||l.clienteNome||'sem nome';
+      h+='<div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;background:var(--bg-elevated)">';
+      h+='<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">';
+      h+='<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;color:var(--text-primary)">'+escHtml(pname)+'</div>';
+      h+='<div style="font-size:10px;color:var(--text-muted)">Cliente: '+escHtml(l.clienteNome||'—')+' · Convite: '+escHtml(fmtDate(l.dataConvite||l.criadoEm)||'—')+'</div></div>';
+      if(is.diff!==0) h+='<div style="font-size:13px;font-weight:800;color:'+(is.diff>0?'#ef4444':'#f59e0b')+';white-space:nowrap">'+(is.diff>0?'+':'')+is.diff+'</div>';
+      h+='</div>';
+      h+='<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">';
+      is.tags.forEach(t=>{ h+='<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:'+t.c+'22;color:'+t.c+';font-weight:600">'+escHtml(t.t)+'</span>'; });
+      h+='</div>';
+      h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">';
+      is.acts.forEach((a,j)=>{
+        const btnColor=a.auto?'#f59e0b':'#3b82f6';
+        h+='<button onclick="sorteioDoFix('+i+','+j+')" style="padding:4px 10px;border-radius:14px;border:1px solid '+btnColor+'55;background:'+btnColor+'18;color:'+btnColor+';font-size:10px;font-weight:600;cursor:pointer">'+escHtml(a.l)+'</button>';
+      });
+      h+='</div></div>';
+    });
+    issEl.innerHTML=h;
+  } else {
+    issEl.innerHTML='';
+  }
+  if(autoN>0){
+    fixBtn.style.display='';
+    fixBtn.textContent='⚙ Corrigir automáticas ('+autoN+')';
+  }
+}
+async function sorteioRunAction(a,is){
+  if(a.k==='remove-num'){
+    const lead=is.lead;
+    addHistory(lead,'Número da sorte #'+lead.numeroSorte+' removido (órfão — fora da Ganho)',lead.columnId,lead.columnId);
+    lead.numeroSorte=null;
+    await api('PUT','/api/leads/'+lead.id,toSnake(lead));
+  } else if(a.k==='gen-num'){
+    const r=await api('POST','/api/leads/'+is.lead.id+'/numero-sorte',{});
+    const i=state.leads.findIndex(x=>x.id===is.lead.id);
+    if(i>=0&&r.lead) state.leads[i]=toCamel(r.lead);
+  } else if(a.k==='regen-dup'){
+    for(const id of (a.ids||[])){
+      const r=await api('POST','/api/leads/'+id+'/numero-sorte',{regenerate:true});
+      const i=state.leads.findIndex(x=>x.id===id);
+      if(i>=0&&r.lead) state.leads[i]=toCamel(r.lead);
+    }
+  } else if(a.k==='set-period'){
+    const p=(state.prefs||{}).campanha||{};
+    const s=parseDateToISO(p.campanhaDataInicio||''), e=parseDateToISO(p.campanhaDataFim||'');
+    if(!s||!e){ throw new Error('Período da campanha incompleto nas configurações'); }
+    calDateStart=s; calDateEnd=e;
+    updateCalendarDisplay();
+    render();
+  } else if(a.k==='clear-filters'){
+    const si=document.getElementById('search-input'); if(si) si.value='';
+    const fc=document.getElementById('filter-cliente'); if(fc) fc.value='';
+    const fl=document.getElementById('filter-lead-nome'); if(fl) fl.value='';
+    render();
+  } else if(a.k==='open-lead'){
+    closeModal('modal-sorteio-check');
+    openLead(is.lead.id);
+    return;
+  }
+}
+async function sorteioAfterFix(){
+  render();
+  if(document.getElementById('panel-sorteio').classList.contains('open')) await openSorteioPanel();
+  await runSorteioCheck();
+}
+window.sorteioDoFix=async function(ii,ai){
+  const is=sorteioCheckIssues[ii]; if(!is) return;
+  const a=is.acts[ai]; if(!a) return;
+  if(a.k==='open-lead'){ sorteioRunAction(a,is); return; }
+  sorteioConfirmBox('Confirmar correção',a.msg||('Aplicar: '+a.l+'?'),async()=>{
+    try{
+      await sorteioRunAction(a,is);
+      toast('Correção aplicada','success');
+      await sorteioAfterFix();
+    }catch(e){ toast('Erro: '+e.message,'error'); }
+  });
+};
+window.sorteioFixAll=function(){
+  const autos=[];
+  sorteioCheckIssues.forEach((is,i)=>is.acts.forEach((a,j)=>{ if(a.auto) autos.push({is,a,i,j}); }));
+  if(!autos.length){ toast('Nenhuma correção automática disponível','info'); return; }
+  sorteioConfirmBox('Corrigir Automáticas','Aplicar '+autos.length+' correção(ões) automática(s) na base do sorteio?',async()=>{
+    let ok=0;
+    for(const {is,a} of autos){
+      try{ await sorteioRunAction(a,is); ok++; }
+      catch(e){ console.error('Correção falhou:',e); }
+    }
+    toast(ok+' correção(ões) aplicada(s)','success');
+    await sorteioAfterFix();
+  });
+};
 async function saveAdminCampanha(){
   state.prefs=state.prefs||{};
   state.prefs.campanha=state.prefs.campanha||{};
