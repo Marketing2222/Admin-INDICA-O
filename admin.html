@@ -2614,14 +2614,6 @@
     <!-- RODAPÉ -->
     <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border)">Rodapé</p>
     <div class="form-group" style="margin-bottom:8px">
-      <label class="form-label">Cor de fundo do rodapé</label>
-      <input type="color" id="acmp-footer-bg" value="#f8fafc" style="width:100%;height:32px;border:none;border-radius:6px;cursor:pointer;background:transparent">
-    </div>
-    <div class="form-group" style="margin-bottom:8px">
-      <label class="form-label">Cor do texto do rodapé</label>
-      <input type="color" id="acmp-footer-text-color" value="#475569" style="width:100%;height:32px;border:none;border-radius:6px;cursor:pointer;background:transparent">
-    </div>
-    <div class="form-group" style="margin-bottom:8px">
       <label class="form-label">Telefone / WhatsApp</label>
       <input type="text" id="acmp-footer-phone" class="form-control" placeholder="(11) 99999-9999" oninput="maskPhone(this)">
     </div>
@@ -2765,6 +2757,26 @@
         </div>
       </div>
     </div>
+
+    <!-- CORES POR SEÇÃO -->
+    <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border)">Cores por Seção</p>
+    <div id="acmp-section-colors" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div style="border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--bg-elevated);margin-top:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:700">Rodapé</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Fundo</label>
+          <input type="color" id="acmp-footer-bg" value="#f8fafc" style="width:100%;height:30px;border:none;border-radius:6px;cursor:pointer;background:transparent">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Texto</label>
+          <input type="color" id="acmp-footer-text-color" value="#475569" style="width:100%;height:30px;border:none;border-radius:6px;cursor:pointer;background:transparent">
+        </div>
+      </div>
+    </div>
+    <div style="font-size:10px;color:var(--text-muted);margin-top:6px">Toggle = aplicar as cores desta seção | desligado = cor padrão da página</div>
 
     <!-- VISIBILIDADE -->
     <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border)">Visibilidade das Seções</p>
@@ -5755,6 +5767,53 @@ function moveAcmpSection(idx,dir){
   acmpSectionOrder[newIdx]=temp;
   renderAcmpVisibility();
 }
+const ACMP_SEC_DEFAULTS={
+  hero:{label:'Banner Hero',bg:'#1e3a8a',text:'#ffffff'},
+  steps:{label:'Como Concorrer',bg:'#ffffff',text:'#1e293b'},
+  participant:{label:'Painel Participante',bg:'#ffffff',text:'#1e293b'},
+  bannerPremio:{label:'Banner Prêmio',bg:'#ffffff',text:'#ffffff'},
+  faq:{label:'FAQ',bg:'#ffffff',text:'#1e293b'},
+  cta:{label:'Botão Indique Aqui',bg:'#ffffff',text:null}
+};
+function acmpSecColorField(id,label,val){
+  const g=document.createElement('div');
+  g.className='form-group'; g.style.marginBottom='0';
+  const l=document.createElement('label');
+  l.className='form-label'; l.textContent=label;
+  const i=document.createElement('input');
+  i.type='color'; i.id=id; i.value=val||'#ffffff';
+  i.style.cssText='width:100%;height:30px;border:none;border-radius:6px;cursor:pointer;background:transparent';
+  g.appendChild(l); g.appendChild(i);
+  return g;
+}
+function renderAcmpSectionColors(){
+  const el=document.getElementById('acmp-section-colors');
+  if(!el) return;
+  const sc=((state.prefs||{}).campanha||{}).sectionColors||{};
+  el.innerHTML='';
+  Object.keys(ACMP_SEC_DEFAULTS).forEach(k=>{
+    const d=ACMP_SEC_DEFAULTS[k], c=sc[k]||{};
+    const row=document.createElement('div');
+    row.style.cssText='border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--bg-elevated)';
+    const head=document.createElement('div');
+    head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:8px';
+    const name=document.createElement('span');
+    name.style.cssText='font-size:12px;font-weight:700'; name.textContent=d.label;
+    const tog=document.createElement('div');
+    tog.className='toggle-switch'+(c.on?' on':'');
+    tog.id='acmp-sectog-'+k;
+    tog.title='Aplicar cores desta seção';
+    tog.onclick=function(){this.classList.toggle('on')};
+    head.appendChild(name); head.appendChild(tog);
+    row.appendChild(head);
+    const grid=document.createElement('div');
+    grid.style.cssText='display:grid;grid-template-columns:'+(d.text?'1fr 1fr':'1fr')+';gap:8px';
+    grid.appendChild(acmpSecColorField('acmp-sec-'+k+'-bg','Fundo',c.bg||d.bg));
+    if(d.text) grid.appendChild(acmpSecColorField('acmp-sec-'+k+'-text','Título',c.text||d.text));
+    row.appendChild(grid);
+    el.appendChild(row);
+  });
+}
 function renderAcmpFaqList(faqs){
   const el=document.getElementById('acmp-faq-list'); el.innerHTML='';
   (faqs||[]).forEach((f,i)=>{
@@ -5903,6 +5962,7 @@ function openPanelAdminCampanha(){
   } else {
     acmpSectionOrder=['hero','steps','participant','bannerPremio','faq','cta','footer'];
   }
+  renderAcmpSectionColors();
   renderAcmpVisibility();
   updateAdminCampanhaPreview();
   document.getElementById('panel-admin-campanha').classList.add('open');
@@ -6367,6 +6427,17 @@ async function saveAdminCampanha(){
   cp.primaryColor=document.getElementById('acmp-primary-color').value;
   cp.bgColor=document.getElementById('acmp-bg-color').value;
   cp.textColor=document.getElementById('acmp-text-color2').value;
+  cp.sectionColors={};
+  Object.keys(ACMP_SEC_DEFAULTS).forEach(k=>{
+    const tg=document.getElementById('acmp-sectog-'+k);
+    const bgEl=document.getElementById('acmp-sec-'+k+'-bg');
+    const txEl=document.getElementById('acmp-sec-'+k+'-text');
+    cp.sectionColors[k]={
+      on:tg&&tg.classList.contains('on')?1:0,
+      bg:bgEl?bgEl.value:'',
+      text:txEl?txEl.value:''
+    };
+  });
   cp.visibility={};
   acmpSectionOrder.forEach(key=>{
     const pcEl=document.querySelector('[data-vis-pc="'+key+'"]');

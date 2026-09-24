@@ -12,7 +12,7 @@
   <!-- v2.1 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script>
     /* Load cached favicon synchronously to prevent flicker */
     (function(){
@@ -55,7 +55,7 @@
       --radius-sm: 10px;
     }
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Poppins', sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.6;
@@ -65,10 +65,10 @@
     /* ===== HEADER ===== */
     .cam-header {
       background: #fff;
-      padding: 14px 24px;
+      padding: 12px 24px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       position: sticky;
       top: 0;
       z-index: 100;
@@ -77,16 +77,20 @@
     }
     .cam-header-left {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 14px;
-      flex-shrink: 0;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      min-width: 0;
+      max-width: calc(100% - 260px);
     }
     .cam-header-logo {
-      height: 36px;
+      height: 54px;
       object-fit: contain;
     }
     .cam-header-logo-fallback {
-      font-size: 18px;
+      font-size: 30px;
       font-weight: 900;
       color: var(--primary);
     }
@@ -94,6 +98,7 @@
       display: flex;
       flex-direction: column;
       gap: 1px;
+      align-items: center;
     }
     .cam-header-title {
       font-size: 15px;
@@ -101,6 +106,9 @@
       color: #1e293b;
       letter-spacing: -0.01em;
       white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .cam-header-countdown {
       display: flex;
@@ -110,6 +118,10 @@
       font-weight: 800;
       color: var(--primary);
       flex-shrink: 0;
+      position: absolute;
+      right: 24px;
+      top: 50%;
+      transform: translateY(-50%);
     }
     .cam-header-countdown-icon {
       font-size: 20px;
@@ -117,10 +129,20 @@
     .cam-header-countdown-text {
       white-space: nowrap;
     }
-    @media (max-width: 600px) {
-      .cam-header { padding: 10px 16px; }
+    @media (max-width: 768px) {
+      .cam-header { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+      .cam-header-left { max-width: 100%; }
+      .cam-header-logo { height: 46px; }
+      .cam-header-logo-fallback { font-size: 26px; }
       .cam-header-title { font-size: 13px; }
-      .cam-header-countdown { font-size: 12px; }
+      .cam-header-countdown {
+        position: static;
+        transform: none;
+        order: 2;
+        width: 100%;
+        justify-content: center;
+        font-size: 13px;
+      }
       .cam-header-countdown-icon { font-size: 16px; }
     }
 
@@ -129,7 +151,7 @@
       width: 100%;
       max-height: 500px;
       overflow: hidden;
-      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+      background: var(--sec-hero-bg, linear-gradient(135deg, #1e3a8a, #1d4ed8));
       display: flex;
       align-items: center;
       justify-content: center;
@@ -145,7 +167,7 @@
     .cam-hero-placeholder {
       text-align: center;
       padding: 60px 20px;
-      color: #fff;
+      color: var(--sec-hero-text, #fff);
     }
     .cam-hero-placeholder h1 {
       font-size: 32px;
@@ -220,18 +242,28 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 32px;
-      align-items: start;
+      align-items: stretch;
     }
     .cam-participant-banner {
+      position: relative;
       min-height: 300px;
       display: flex;
       align-items: center;
       justify-content: center;
       line-height: 0;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
     }
     .cam-participant-banner img {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
       display: block;
     }
     .cam-participant-banner-placeholder {
@@ -239,6 +271,17 @@
       padding: 40px 20px;
       color: var(--text-secondary);
       font-size: 14px;
+    }
+    /* Pós-login: mantém layout antigo (banner em altura natural) */
+    .cam-participant:has(#cam-dashboard:not(.hidden)),
+    .cam-participant:has(#cam-status-screen:not(.hidden)) {
+      align-items: start;
+    }
+    .cam-participant:has(#cam-dashboard:not(.hidden)) .cam-participant-banner img,
+    .cam-participant:has(#cam-status-screen:not(.hidden)) .cam-participant-banner img {
+      position: static;
+      width: 100%;
+      height: auto;
     }
 
     .cam-login-card, .cam-dashboard-card {
@@ -248,35 +291,42 @@
       box-shadow: var(--card-shadow);
       border: 1px solid var(--border);
     }
+    .cam-login-card {
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
     .cam-login-title {
-      font-size: 20px;
+      font-size: 26px;
       font-weight: 800;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
     }
     .cam-login-sub {
-      font-size: 13px;
+      font-size: 15px;
       color: var(--text-secondary);
-      margin-bottom: 20px;
+      margin-bottom: 26px;
     }
     .cam-form-group {
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
     .cam-form-group label {
       display: block;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text-secondary);
-      margin-bottom: 5px;
+      margin-bottom: 7px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
     .cam-form-control {
       width: 100%;
-      padding: 12px 14px;
-      border-radius: 8px;
+      padding: 16px 18px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg-alt);
-      font-size: 14px;
+      font-size: 17px;
       font-family: inherit;
       color: var(--text);
       outline: none;
@@ -287,10 +337,10 @@
     }
     .cam-btn {
       width: 100%;
-      padding: 13px;
-      border-radius: 8px;
+      padding: 16px;
+      border-radius: 10px;
       border: none;
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s;
@@ -566,10 +616,11 @@
     .cam-banner-full-placeholder {
       text-align: center;
       padding: 60px 20px;
-      color: #fff;
+      color: var(--sec-banner-premio-text, #fff);
       font-size: 18px;
       font-weight: 700;
     }
+    #sec-banner-premio { background: var(--sec-banner-premio-bg, transparent); }
 
     /* ===== FAQ ===== */
     .cam-faq-list {
@@ -720,6 +771,12 @@
     @media (max-width: 768px) {
       .cam-steps { grid-template-columns: 1fr 1fr; gap: 16px; }
       .cam-participant { grid-template-columns: 1fr; }
+      .cam-participant-banner { min-height: 0; height: 320px; }
+      .cam-participant:has(#cam-dashboard:not(.hidden)) .cam-participant-banner,
+      .cam-participant:has(#cam-status-screen:not(.hidden)) .cam-participant-banner {
+        height: auto;
+        max-height: 360px;
+      }
       .cam-footer-inner { flex-direction: column; align-items: center; gap: 16px; }
       .cam-footer-right { align-items: center; text-align: center; }
       .cam-section-title { font-size: 22px; }
@@ -732,7 +789,11 @@
       .cam-stat:last-child { grid-column: 1 / -1; }
       .cam-sorte-medal { width: 64px; height: 64px; font-size: 28px; }
       .cam-sorte-num { font-size: 18px; padding: 3px 10px; }
-      .cam-login-card, .cam-dashboard-card { padding: 24px; }
+      .cam-login-card { padding: 28px; }
+      .cam-login-title { font-size: 22px; }
+      .cam-login-sub { font-size: 14px; margin-bottom: 20px; }
+      .cam-form-control { font-size: 16px; padding: 14px 16px; }
+      .cam-dashboard-card { padding: 24px; }
       .cam-ind-table-wrap { overflow-x: auto; }
       .cam-cta-section { padding: 32px 16px; }
     }
@@ -755,9 +816,42 @@
       .cam-status-countdown { gap: 8px; }
       .cam-status-countdown-item { padding: 10px 12px; min-width: 56px; }
       .cam-status-countdown-num { font-size: 22px; }
-      .cam-header { padding: 12px 16px; }
+      .cam-header { padding: 10px 16px; }
+      .cam-header-logo { height: 40px; }
+      .cam-header-logo-fallback { font-size: 24px; }
       .cam-header-btn { padding: 7px 12px; font-size: 11px; }
+      .cam-participant-banner { height: 260px; }
+      .cam-login-card { padding: 24px; }
+      .cam-login-title { font-size: 20px; }
     }
+
+    /* ===== COR POR SEÇÃO ===== */
+    #sec-steps {
+      background: var(--sec-steps-bg, transparent);
+      box-shadow: 0 0 0 100vmax var(--sec-steps-bg, transparent);
+      clip-path: inset(0 -100vmax);
+    }
+    #sec-participant {
+      background: var(--sec-participant-bg, transparent);
+      box-shadow: 0 0 0 100vmax var(--sec-participant-bg, transparent);
+      clip-path: inset(0 -100vmax);
+    }
+    #sec-faq {
+      background: var(--sec-faq-bg, transparent);
+      box-shadow: 0 0 0 100vmax var(--sec-faq-bg, transparent);
+      clip-path: inset(0 -100vmax);
+    }
+    #sec-cta {
+      background: var(--sec-cta-bg, transparent);
+      box-shadow: 0 0 0 100vmax var(--sec-cta-bg, transparent);
+      clip-path: inset(0 -100vmax);
+    }
+    #sec-steps .cam-section-title { color: var(--sec-steps-text, var(--text)); }
+    #sec-steps .cam-section-subtitle { color: var(--sec-steps-text, var(--text-secondary)); }
+    #sec-faq .cam-section-title { color: var(--sec-faq-text, var(--text)); }
+    #sec-faq .cam-section-subtitle { color: var(--sec-faq-text, var(--text-secondary)); }
+    #sec-participant .cam-login-title { color: var(--sec-participant-text, inherit); }
+    #sec-participant .cam-status-title { color: var(--sec-participant-text, var(--text)); }
 
     /* ===== HIDDEN HELPER ===== */
     .hidden { display: none !important; }
@@ -849,6 +943,7 @@
       position: absolute;
       top: 0; left: 0; right: 0; bottom: 0;
       background: linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(0,0,0,0.15) 100%);
+      opacity: var(--sec-hero-overlay, 1);
       pointer-events: none;
     }
     .cam-sorte-numbers { animation: glowPulse 3s ease-in-out infinite; }
@@ -1499,14 +1594,14 @@
           }
         }
 
-        // Side banner
-        if (cp.sideBannerImage) {
+        // Side banner (imagem ao lado do login) — usa banner lateral ou, na ausência, a imagem do hero
+        const sideImgSrc = cp.sideBannerImage || cp.heroImage;
+        if (sideImgSrc) {
           const sideEl = document.getElementById('cam-side-banner');
           sideEl.innerHTML = '';
           const img = document.createElement('img');
-          img.src = cp.sideBannerImage;
-          img.alt = 'Banner';
-          img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+          img.src = sideImgSrc;
+          img.alt = 'Campanha';
           sideEl.appendChild(img);
         }
 
@@ -1687,6 +1782,17 @@
         if (cp.primaryColor) document.documentElement.style.setProperty('--primary', cp.primaryColor);
         if (cp.bgColor) document.documentElement.style.setProperty('--bg', cp.bgColor);
         if (cp.textColor) document.documentElement.style.setProperty('--text', cp.textColor);
+
+        // Cores por seção
+        const secCols = cp.sectionColors || {};
+        Object.keys(secCols).forEach(function(sk) {
+          const c = secCols[sk];
+          if (!c || !c.on) return;
+          const varKey = sk.replace(/[A-Z]/g, function(m) { return '-' + m.toLowerCase(); });
+          if (c.bg) document.documentElement.style.setProperty('--sec-' + varKey + '-bg', c.bg);
+          if (c.text) document.documentElement.style.setProperty('--sec-' + varKey + '-text', c.text);
+          if (sk === 'hero' && c.bg && !cp.heroImage) document.documentElement.style.setProperty('--sec-hero-overlay', '0');
+        });
 
         // Sorte banner gradient
         const sortBanner = document.getElementById('dash-sorte-banner');
