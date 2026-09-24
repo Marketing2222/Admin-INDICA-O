@@ -41,12 +41,6 @@
         if (c.bgColor) s.setProperty('--bg-gradient', c.bgColor);
         if (c.btnColor) s.setProperty('--accent-color', c.btnColor);
         if (c.textColor) s.setProperty('--text-primary', c.textColor);
-        if (c.bgImage) {
-          document.addEventListener('DOMContentLoaded', function() {
-            var bg = document.getElementById('page-bg-image');
-            if (bg) bg.style.backgroundImage = 'url("' + c.bgImage.replace(/"/g, '\\"') + '")';
-          });
-        }
         if (c.pageIndiqueFavicon) {
           var link = document.querySelector("link[rel*='icon']");
           if (!link) {
@@ -56,16 +50,61 @@
           }
           link.href = c.pageIndiqueFavicon;
         }
-        if (c.seeLink || c.seeText || c.seeColor) {
-          document.addEventListener('DOMContentLoaded', function() {
+        if (c.title) document.title = c.title + ' — Mundonet';
+        document.addEventListener('DOMContentLoaded', function() {
+          if (c.bgImage) {
+            var bg = document.getElementById('page-bg-image');
+            if (bg) bg.style.backgroundImage = 'url("' + c.bgImage.replace(/"/g, '\\"') + '")';
+          }
+          if (c.title) {
+            var h1 = document.getElementById('page-title');
+            if (h1) h1.textContent = c.title;
+          }
+          if (c.subtitle) {
+            var sub = document.getElementById('page-subtitle');
+            if (sub) sub.textContent = c.subtitle;
+          }
+          if (c.footer) {
+            var f = document.getElementById('page-footer');
+            if (f) f.textContent = c.footer;
+          }
+          if (c.successTitle) {
+            var st = document.getElementById('success-title-text');
+            if (st) st.textContent = c.successTitle;
+          }
+          if (c.successMsg) {
+            var sm = document.getElementById('success-msg-text');
+            if (sm) sm.textContent = c.successMsg;
+          }
+          if (c.logo) {
+            var lw = document.getElementById('logo-wrapper');
+            if (lw) {
+              lw.innerHTML = '';
+              var img = document.createElement('img');
+              img.src = c.logo;
+              img.alt = 'Logo';
+              lw.appendChild(img);
+            }
+          }
+          if (c.seeText || c.seeColor || c.seeLink) {
             var b = document.getElementById('btn-see-indications');
             var t = document.getElementById('btn-see-indications-text');
-            if (!b) return;
-            if (t && c.seeText) t.textContent = c.seeText;
-            if (c.seeColor) b.style.background = c.seeColor;
-            if (c.seeLink) seeIndicationsLink = c.seeLink;
-          });
-        }
+            if (b) {
+              if (t && c.seeText) t.textContent = c.seeText;
+              if (c.seeColor) b.style.background = c.seeColor;
+              if (c.seeLink) seeIndicationsLink = c.seeLink;
+            }
+          }
+          /* logo no splash a partir do cache */
+          var sl = document.getElementById('splash-logo');
+          var sf = document.getElementById('splash-fallback');
+          if (sl && c.logo) {
+            sl.onload = function(){ sl.style.display = 'block'; if (sf) sf.style.display = 'none'; };
+            sl.src = c.logo;
+          } else if (sf && c.title) {
+            sf.textContent = c.title.charAt(0).toUpperCase();
+          }
+        });
       } catch(e) {}
     })();
   </script>
@@ -520,9 +559,96 @@
       margin-bottom: 20px;
       text-align: center;
     }
+
+    /* ===== SPLASH SCREEN (2s) ===== */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      transition: opacity 0.45s ease;
+      opacity: 1;
+    }
+    #splash.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #splash.gone {
+      display: none;
+    }
+    #splash-logo {
+      max-width: 180px;
+      max-height: 180px;
+      object-fit: contain;
+      display: none;
+    }
+    #splash-fallback {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      color: #fff;
+      font-size: 40px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+    }
+    .splash-dots {
+      display: flex;
+      gap: 10px;
+    }
+    .splash-dots span {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      animation: splashDot 1.2s ease-in-out infinite;
+    }
+    .splash-dots span:nth-child(2) { animation-delay: 0.2s; opacity: 0.75; }
+    .splash-dots span:nth-child(3) { animation-delay: 0.4s; opacity: 0.5; }
+    @keyframes splashDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.6); opacity: 0.45; }
+    }
   </style>
 </head>
 <body>
+
+  <!-- SPLASH SCREEN (sempre 2s) -->
+  <div id="splash">
+    <img id="splash-logo" alt="">
+    <div id="splash-fallback">M</div>
+    <div class="splash-dots"><span></span><span></span><span></span></div>
+  </div>
+  <script>
+    (function(){
+      var start = Date.now();
+      var ready = false;
+      window.__splashReady = function(){ ready = true; };
+      function tryHide(){
+        if (!ready) {
+          if (Date.now() - start > 6000) { ready = true; } /* safety: nunca preso */
+          else { setTimeout(tryHide, 80); return; }
+        }
+        var elapsed = Date.now() - start;
+        var wait = Math.max(0, 2000 - elapsed);
+        setTimeout(function(){
+          var s = document.getElementById('splash');
+          if (!s) return;
+          s.classList.add('hide');
+          setTimeout(function(){ s.classList.add('gone'); }, 500);
+        }, wait);
+      }
+      tryHide();
+    })();
+  </script>
 
   <div class="bg-image" id="page-bg-image"></div>
   <div class="bg-overlay"></div>
@@ -989,7 +1115,13 @@
             pageIndiqueFavicon: prefs.pageIndiqueFavicon || prefs.page_indique_favicon || '',
             seeLink: prefs.pageIndiqueSeeLink || prefs.page_indique_see_link || '',
             seeText: prefs.pageIndiqueSeeText || prefs.page_indique_see_text || '',
-            seeColor: prefs.pageIndiqueSeeColor || prefs.page_indique_see_color || ''
+            seeColor: prefs.pageIndiqueSeeColor || prefs.page_indique_see_color || '',
+            title: prefs.pageIndiqueTitle || prefs.page_indique_title || '',
+            subtitle: prefs.pageIndiqueSubtitle || prefs.page_indique_subtitle || '',
+            footer: prefs.pageIndiqueFooter || prefs.page_indique_footer || '',
+            logo: prefs.pageIndiqueLogo || prefs.page_indique_logo || '',
+            successTitle: prefs.pageIndiqueSuccessTitle || prefs.page_indique_success_title || '',
+            successMsg: prefs.pageIndiqueSuccessMessage || prefs.page_indique_success_message || ''
           }));
         } catch(e) {}
 
@@ -1065,8 +1197,22 @@
         }
 
         applySeeIndicationsBtn(prefs);
+
+        /* logo no splash a partir da API */
+        const splashLogo = document.getElementById('splash-logo');
+        const splashFb = document.getElementById('splash-fallback');
+        if (splashLogo && logoUrl) {
+          splashLogo.onload = function(){ splashLogo.style.display = 'block'; if (splashFb) splashFb.style.display = 'none'; };
+          splashLogo.src = logoUrl;
+        } else if (splashFb && title) {
+          splashFb.textContent = title.charAt(0).toUpperCase();
+        } else if (splashFb && prefs.nome) {
+          splashFb.textContent = prefs.nome.charAt(0).toUpperCase();
+        }
       } catch (err) {
         console.warn('Falha ao carregar personalizações, usando padrão:', err);
+      } finally {
+        if (typeof window.__splashReady === 'function') window.__splashReady();
       }
     }
 
