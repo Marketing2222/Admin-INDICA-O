@@ -62,7 +62,7 @@
             var t = document.getElementById('btn-see-indications-text');
             if (!b) return;
             if (t && c.seeText) t.textContent = c.seeText;
-            if (c.seeColor) { b.style.color = c.seeColor; b.style.borderColor = c.seeColor; }
+            if (c.seeColor) b.style.background = c.seeColor;
             if (c.seeLink) seeIndicationsLink = c.seeLink;
           });
         }
@@ -282,13 +282,13 @@
       display: flex;
       width: 100%;
       margin-top: 12px;
-      background: transparent;
-      color: var(--accent-color);
-      border: 1px solid var(--accent-color);
+      background: var(--accent-color);
+      color: #ffffff;
+      border: none;
       border-radius: var(--radius-sm);
-      padding: 12px;
+      padding: 14px;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.25s ease;
@@ -296,6 +296,7 @@
       justify-content: center;
       gap: 8px;
       text-decoration: none;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.25);
     }
 
     .btn-see-indications:hover {
@@ -1079,12 +1080,12 @@
       txtEl.textContent = text || 'Ver minhas indicações';
       const color = prefs.pageIndiqueSeeColor || prefs.page_indique_see_color;
       if (color) {
-        btn.style.color = color;
-        btn.style.borderColor = color;
+        btn.style.background = color;
       } else {
-        btn.style.color = '';
-        btn.style.borderColor = '';
+        btn.style.background = '';
       }
+      btn.style.color = '#ffffff';
+      btn.style.border = 'none';
     }
     function goSeeIndications() {
       window.open(seeIndicationsLink || '/campanha', '_blank');
