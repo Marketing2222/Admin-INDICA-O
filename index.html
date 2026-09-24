@@ -95,14 +95,12 @@
               if (c.seeLink) seeIndicationsLink = c.seeLink;
             }
           }
-          /* logo no splash a partir do cache */
-          var sl = document.getElementById('splash-logo');
-          var sf = document.getElementById('splash-fallback');
-          if (sl && c.logo) {
-            sl.onload = function(){ sl.style.display = 'block'; if (sf) sf.style.display = 'none'; };
-            sl.src = c.logo;
-          } else if (sf && c.title) {
-            sf.textContent = c.title.charAt(0).toUpperCase();
+          if (c.logo) {
+            var sl = document.getElementById('splash-logo');
+            if (sl) {
+              sl.onload = function(){ sl.style.display = 'block'; };
+              sl.src = c.logo;
+            }
           }
         });
       } catch(e) {}
@@ -587,19 +585,6 @@
       object-fit: contain;
       display: none;
     }
-    #splash-fallback {
-      width: 88px;
-      height: 88px;
-      border-radius: 50%;
-      background: var(--accent-color);
-      color: #fff;
-      font-size: 40px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Inter', sans-serif;
-    }
     .splash-dots {
       display: flex;
       gap: 10px;
@@ -624,7 +609,6 @@
   <!-- SPLASH SCREEN (sempre 2s) -->
   <div id="splash">
     <img id="splash-logo" alt="">
-    <div id="splash-fallback">M</div>
     <div class="splash-dots"><span></span><span></span><span></span></div>
   </div>
   <script>
@@ -638,7 +622,7 @@
           else { setTimeout(tryHide, 80); return; }
         }
         var elapsed = Date.now() - start;
-        var wait = Math.max(0, 2000 - elapsed);
+        var wait = Math.max(0, 1000 - elapsed);
         setTimeout(function(){
           var s = document.getElementById('splash');
           if (!s) return;
@@ -1200,14 +1184,9 @@
 
         /* logo no splash a partir da API */
         const splashLogo = document.getElementById('splash-logo');
-        const splashFb = document.getElementById('splash-fallback');
         if (splashLogo && logoUrl) {
-          splashLogo.onload = function(){ splashLogo.style.display = 'block'; if (splashFb) splashFb.style.display = 'none'; };
+          splashLogo.onload = function(){ splashLogo.style.display = 'block'; };
           splashLogo.src = logoUrl;
-        } else if (splashFb && title) {
-          splashFb.textContent = title.charAt(0).toUpperCase();
-        } else if (splashFb && prefs.nome) {
-          splashFb.textContent = prefs.nome.charAt(0).toUpperCase();
         }
       } catch (err) {
         console.warn('Falha ao carregar personalizações, usando padrão:', err);
