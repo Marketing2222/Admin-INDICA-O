@@ -2422,7 +2422,7 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <div class="form-group" style="margin-bottom:0">
           <label class="form-label">Texto do botão</label>
-          <input type="text" id="iqp-see-text" class="form-control" placeholder="Ver minhas indicações">
+          <input type="text" id="iqp-see-text" class="form-control" placeholder="Ver minhas indicações" value="Ver minhas indicações">
         </div>
         <div class="form-group" style="margin-bottom:0">
           <label class="form-label">Cor do botão</label>
@@ -2434,7 +2434,7 @@
       </div>
       <div class="form-group" style="margin-bottom:0">
         <label class="form-label">Link do botão</label>
-        <input type="text" id="iqp-see-link" class="form-control" placeholder="https://... (vazio = botão oculto)">
+        <input type="text" id="iqp-see-link" class="form-control" placeholder="https://... (vazio = /campanha)">
       </div>
     </div>
     <div class="form-group" style="margin-bottom:12px">
@@ -5487,7 +5487,7 @@ function openPanelIndiquePage(){
   document.getElementById('iqp-whatsapp').value=prefs.pageIndiqueWhatsapp||prefs.page_indique_whatsapp||'';
   document.getElementById('iqp-instagram').value=prefs.pageIndiqueInstagram||prefs.page_indique_instagram||'';
   document.getElementById('iqp-footer').value=prefs.pageIndiqueFooter||prefs.page_indique_footer||'';
-  document.getElementById('iqp-see-text').value=prefs.pageIndiqueSeeText||prefs.page_indique_see_text||'';
+  document.getElementById('iqp-see-text').value=prefs.pageIndiqueSeeText||prefs.page_indique_see_text||'Ver minhas indicações';
   document.getElementById('iqp-see-color').value=prefs.pageIndiqueSeeColor||prefs.page_indique_see_color||'#3b82f6';
   document.getElementById('iqp-see-color-hex').textContent=prefs.pageIndiqueSeeColor||prefs.page_indique_see_color||'#3b82f6';
   document.getElementById('iqp-see-link').value=prefs.pageIndiqueSeeLink||prefs.page_indique_see_link||'';

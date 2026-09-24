@@ -56,15 +56,14 @@
           }
           link.href = c.pageIndiqueFavicon;
         }
-        if (c.seeLink) {
+        if (c.seeLink || c.seeText || c.seeColor) {
           document.addEventListener('DOMContentLoaded', function() {
             var b = document.getElementById('btn-see-indications');
             var t = document.getElementById('btn-see-indications-text');
             if (!b) return;
             if (t && c.seeText) t.textContent = c.seeText;
             if (c.seeColor) { b.style.color = c.seeColor; b.style.borderColor = c.seeColor; }
-            b.classList.add('visible');
-            seeIndicationsLink = c.seeLink;
+            if (c.seeLink) seeIndicationsLink = c.seeLink;
           });
         }
       } catch(e) {}
@@ -280,7 +279,7 @@
 
     /* Botão secundário: Ver minhas indicações */
     .btn-see-indications {
-      display: none;
+      display: flex;
       width: 100%;
       margin-top: 12px;
       background: transparent;
@@ -297,10 +296,6 @@
       justify-content: center;
       gap: 8px;
       text-decoration: none;
-    }
-
-    .btn-see-indications.visible {
-      display: flex;
     }
 
     .btn-see-indications:hover {
@@ -614,7 +609,7 @@
           </button>
         </form>
 
-        <!-- Botão: Ver minhas indicações (configurado no admin) -->
+        <!-- Botão: Ver minhas indicações (sempre visível; texto/cor/link no admin) -->
         <button type="button" class="btn-see-indications" id="btn-see-indications" onclick="goSeeIndications()">
           <span id="btn-see-indications-text">Ver minhas indicações</span>
         </button>
@@ -1079,12 +1074,7 @@
       const btn = document.getElementById('btn-see-indications');
       const txtEl = document.getElementById('btn-see-indications-text');
       if (!btn) return;
-      const link = (prefs.pageIndiqueSeeLink || prefs.page_indique_see_link || '').trim();
-      seeIndicationsLink = link;
-      if (!link) {
-        btn.classList.remove('visible');
-        return;
-      }
+      seeIndicationsLink = (prefs.pageIndiqueSeeLink || prefs.page_indique_see_link || '').trim();
       const text = (prefs.pageIndiqueSeeText || prefs.page_indique_see_text || '').trim();
       txtEl.textContent = text || 'Ver minhas indicações';
       const color = prefs.pageIndiqueSeeColor || prefs.page_indique_see_color;
@@ -1095,11 +1085,9 @@
         btn.style.color = '';
         btn.style.borderColor = '';
       }
-      btn.classList.add('visible');
     }
     function goSeeIndications() {
-      if (!seeIndicationsLink) return;
-      window.open(seeIndicationsLink, '_blank');
+      window.open(seeIndicationsLink || '/campanha', '_blank');
     }
 
     // Submit Form
