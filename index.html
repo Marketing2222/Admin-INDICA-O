@@ -56,6 +56,17 @@
           }
           link.href = c.pageIndiqueFavicon;
         }
+        if (c.seeLink) {
+          document.addEventListener('DOMContentLoaded', function() {
+            var b = document.getElementById('btn-see-indications');
+            var t = document.getElementById('btn-see-indications-text');
+            if (!b) return;
+            if (t && c.seeText) t.textContent = c.seeText;
+            if (c.seeColor) { b.style.color = c.seeColor; b.style.borderColor = c.seeColor; }
+            b.classList.add('visible');
+            seeIndicationsLink = c.seeLink;
+          });
+        }
       } catch(e) {}
     })();
   </script>
@@ -265,6 +276,40 @@
       opacity: 0.5;
       cursor: not-allowed;
       transform: none;
+    }
+
+    /* Botão secundário: Ver minhas indicações */
+    .btn-see-indications {
+      display: none;
+      width: 100%;
+      margin-top: 12px;
+      background: transparent;
+      color: var(--accent-color);
+      border: 1px solid var(--accent-color);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn-see-indications.visible {
+      display: flex;
+    }
+
+    .btn-see-indications:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-see-indications:active {
+      transform: translateY(1px);
     }
 
     .pix-dropdown {
@@ -568,6 +613,11 @@
             <span id="btn-text">Enviar Indicação</span>
           </button>
         </form>
+
+        <!-- Botão: Ver minhas indicações (configurado no admin) -->
+        <button type="button" class="btn-see-indications" id="btn-see-indications" onclick="goSeeIndications()">
+          <span id="btn-see-indications-text">Ver minhas indicações</span>
+        </button>
       </div>
 
       <!-- SUCCESS SCREEN -->
@@ -940,7 +990,10 @@
             btnColor: prefs.pageIndiqueBtnColor || prefs.page_indique_btn_color || '',
             textColor: prefs.pageIndiqueTextColor || prefs.page_indique_text_color || '',
             bgImage: prefs.pageIndiqueBgImage || prefs.page_indique_bg_image || '',
-            pageIndiqueFavicon: prefs.pageIndiqueFavicon || prefs.page_indique_favicon || ''
+            pageIndiqueFavicon: prefs.pageIndiqueFavicon || prefs.page_indique_favicon || '',
+            seeLink: prefs.pageIndiqueSeeLink || prefs.page_indique_see_link || '',
+            seeText: prefs.pageIndiqueSeeText || prefs.page_indique_see_text || '',
+            seeColor: prefs.pageIndiqueSeeColor || prefs.page_indique_see_color || ''
           }));
         } catch(e) {}
 
@@ -1014,9 +1067,39 @@
         if (footer) {
           document.getElementById('page-footer').textContent = footer;
         }
+
+        applySeeIndicationsBtn(prefs);
       } catch (err) {
         console.warn('Falha ao carregar personalizações, usando padrão:', err);
       }
+    }
+
+    let seeIndicationsLink = '';
+    function applySeeIndicationsBtn(prefs) {
+      const btn = document.getElementById('btn-see-indications');
+      const txtEl = document.getElementById('btn-see-indications-text');
+      if (!btn) return;
+      const link = (prefs.pageIndiqueSeeLink || prefs.page_indique_see_link || '').trim();
+      seeIndicationsLink = link;
+      if (!link) {
+        btn.classList.remove('visible');
+        return;
+      }
+      const text = (prefs.pageIndiqueSeeText || prefs.page_indique_see_text || '').trim();
+      txtEl.textContent = text || 'Ver minhas indicações';
+      const color = prefs.pageIndiqueSeeColor || prefs.page_indique_see_color;
+      if (color) {
+        btn.style.color = color;
+        btn.style.borderColor = color;
+      } else {
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }
+      btn.classList.add('visible');
+    }
+    function goSeeIndications() {
+      if (!seeIndicationsLink) return;
+      window.open(seeIndicationsLink, '_blank');
     }
 
     // Submit Form

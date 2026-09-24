@@ -2417,6 +2417,26 @@
       <label class="form-label">Rodapé da Página</label>
       <textarea id="iqp-footer" class="form-control" style="min-height:50px" placeholder="Texto do rodapé (ex: CNPJ, copyright...)"></textarea>
     </div>
+    <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
+      <div class="form-label" style="margin-bottom:8px">🔗 Botão "Ver minhas indicações"</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Texto do botão</label>
+          <input type="text" id="iqp-see-text" class="form-control" placeholder="Ver minhas indicações">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Cor do botão</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="color" id="iqp-see-color" value="#3b82f6" style="width:36px;height:32px;border:none;border-radius:6px;cursor:pointer;background:transparent" oninput="document.getElementById('iqp-see-color-hex').textContent=this.value">
+            <span style="font-size:11px;color:var(--text-muted)" id="iqp-see-color-hex">#3b82f6</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Link do botão</label>
+        <input type="text" id="iqp-see-link" class="form-control" placeholder="https://... (vazio = botão oculto)">
+      </div>
+    </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Logotipo da Página (Opcional)</label>
       <div style="display:flex;gap:8px;align-items:center">
@@ -5467,6 +5487,10 @@ function openPanelIndiquePage(){
   document.getElementById('iqp-whatsapp').value=prefs.pageIndiqueWhatsapp||prefs.page_indique_whatsapp||'';
   document.getElementById('iqp-instagram').value=prefs.pageIndiqueInstagram||prefs.page_indique_instagram||'';
   document.getElementById('iqp-footer').value=prefs.pageIndiqueFooter||prefs.page_indique_footer||'';
+  document.getElementById('iqp-see-text').value=prefs.pageIndiqueSeeText||prefs.page_indique_see_text||'';
+  document.getElementById('iqp-see-color').value=prefs.pageIndiqueSeeColor||prefs.page_indique_see_color||'#3b82f6';
+  document.getElementById('iqp-see-color-hex').textContent=prefs.pageIndiqueSeeColor||prefs.page_indique_see_color||'#3b82f6';
+  document.getElementById('iqp-see-link').value=prefs.pageIndiqueSeeLink||prefs.page_indique_see_link||'';
   document.getElementById('iqp-bg-color').value=prefs.pageIndiqueBgColor||prefs.page_indique_bg_color||'';
   document.getElementById('iqp-btn-color').value=prefs.pageIndiqueBtnColor||prefs.page_indique_btn_color||'#3b82f6';
   document.getElementById('iqp-btn-color-hex').textContent=prefs.pageIndiqueBtnColor||prefs.page_indique_btn_color||'#3b82f6';
@@ -5501,6 +5525,9 @@ async function saveIndiquePage(){
   state.prefs.pageIndiqueWhatsapp=document.getElementById('iqp-whatsapp').value.trim();
   state.prefs.pageIndiqueInstagram=document.getElementById('iqp-instagram').value.trim();
   state.prefs.pageIndiqueFooter=document.getElementById('iqp-footer').value.trim();
+  state.prefs.pageIndiqueSeeText=document.getElementById('iqp-see-text').value.trim();
+  state.prefs.pageIndiqueSeeColor=document.getElementById('iqp-see-color').value;
+  state.prefs.pageIndiqueSeeLink=document.getElementById('iqp-see-link').value.trim();
   state.prefs.pageIndiqueBgColor=document.getElementById('iqp-bg-color').value.trim();
   state.prefs.pageIndiqueBtnColor=document.getElementById('iqp-btn-color').value;
   state.prefs.pageIndiqueTextColor=document.getElementById('iqp-text-color').value;
