@@ -53,6 +53,7 @@
       --card-shadow: 0 4px 24px rgba(0,0,0,0.06);
       --radius: 16px;
       --radius-sm: 10px;
+      --part-h: 620px;
     }
     body {
       font-family: 'Poppins', sans-serif;
@@ -246,7 +247,7 @@
     }
     .cam-participant-banner {
       position: relative;
-      min-height: 300px;
+      height: var(--part-h);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -272,17 +273,6 @@
       color: var(--text-secondary);
       font-size: 14px;
     }
-    /* Pós-login: mantém layout antigo (banner em altura natural) */
-    .cam-participant:has(#cam-dashboard:not(.hidden)),
-    .cam-participant:has(#cam-status-screen:not(.hidden)) {
-      align-items: start;
-    }
-    .cam-participant:has(#cam-dashboard:not(.hidden)) .cam-participant-banner img,
-    .cam-participant:has(#cam-status-screen:not(.hidden)) .cam-participant-banner img {
-      position: static;
-      width: 100%;
-      height: auto;
-    }
 
     .cam-login-card, .cam-dashboard-card {
       background: var(--card-bg);
@@ -292,10 +282,31 @@
       border: 1px solid var(--border);
     }
     .cam-login-card {
+      height: var(--part-h);
       padding: 40px;
       display: flex;
       flex-direction: column;
       justify-content: center;
+    }
+    .cam-login-date {
+      margin-top: auto;
+      padding-top: 24px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .cam-dashboard-card {
+      height: var(--part-h);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .cam-dashboard-card .cam-dash-divider { margin-top: 0; }
+    #cam-indicacoes-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
     }
     .cam-login-title {
       font-size: 26px;
@@ -772,11 +783,6 @@
       .cam-steps { grid-template-columns: 1fr 1fr; gap: 16px; }
       .cam-participant { grid-template-columns: 1fr; }
       .cam-participant-banner { min-height: 0; height: 320px; }
-      .cam-participant:has(#cam-dashboard:not(.hidden)) .cam-participant-banner,
-      .cam-participant:has(#cam-status-screen:not(.hidden)) .cam-participant-banner {
-        height: auto;
-        max-height: 360px;
-      }
       .cam-footer-inner { flex-direction: column; align-items: center; gap: 16px; }
       .cam-footer-right { align-items: center; text-align: center; }
       .cam-section-title { font-size: 22px; }
@@ -789,11 +795,12 @@
       .cam-stat:last-child { grid-column: 1 / -1; }
       .cam-sorte-medal { width: 64px; height: 64px; font-size: 28px; }
       .cam-sorte-num { font-size: 18px; padding: 3px 10px; }
-      .cam-login-card { padding: 28px; }
+      .cam-login-card { padding: 28px; height: auto; }
       .cam-login-title { font-size: 22px; }
       .cam-login-sub { font-size: 14px; margin-bottom: 20px; }
       .cam-form-control { font-size: 16px; padding: 14px 16px; }
-      .cam-dashboard-card { padding: 24px; }
+      .cam-dashboard-card { padding: 24px; height: auto; }
+      #cam-indicacoes-list { max-height: 45vh; }
       .cam-ind-table-wrap { overflow-x: auto; }
       .cam-cta-section { padding: 32px 16px; }
     }
@@ -1111,6 +1118,7 @@
             <input type="tel" inputmode="numeric" pattern="[0-9]*" class="cam-form-control" id="cam-cpf-input" placeholder="DIGITE AQUI">
           </div>
           <button class="cam-btn cam-btn-primary" id="cam-login-btn" onclick="doCampanhaLogin()">Entrar</button>
+          <div class="cam-login-date" id="cam-login-date">🎲 Sorteio: 26/11/2026</div>
         </div>
 
         <!-- DASHBOARD -->
@@ -1725,6 +1733,16 @@
           hdrTitle.style.display = hdrText ? '' : 'none';
         }
         if (hdrText) document.title = hdrText + ' — Mundonet';
+
+        // Data do sorteio no card de login
+        var dateEl = document.getElementById('cam-login-date');
+        if (dateEl && cp.campanhaDataFim) {
+          var dFim = String(cp.campanhaDataFim).trim();
+          var outDate = '';
+          if (/^\d{4}-\d{2}-\d{2}/.test(dFim)) outDate = dFim.slice(8,10) + '/' + dFim.slice(5,7) + '/' + dFim.slice(0,4);
+          else if (/^\d{2}\/\d{2}\/\d{4}/.test(dFim)) outDate = dFim.slice(0,10);
+          if (outDate) dateEl.textContent = '🎲 Sorteio: ' + outDate;
+        }
 
         // Header countdown
         if (cp.campanhaDataInicio) {
