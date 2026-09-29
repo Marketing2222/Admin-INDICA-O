@@ -3099,10 +3099,10 @@ function render(){
           </div>
           ${col.id==='ganho'?`<select class="col-pag-filter" title="Filtrar por pagamento" onclick="event.stopPropagation()" onchange="setFiltroPagGanho(this.value)">
             <option value=""${filtroPagGanho===''?' selected':''}>Todos</option>
-            <option value="pago"${filtroPagGanho==='pago'?' selected':''}>✅ Pagas</option>
+            <option value="pago"${filtroPagGanho==='pago'?' selected':''}>Pagas</option>
             <option value="pix"${filtroPagGanho==='pix'?' selected':''}>PIX</option>
             <option value="desconto"${filtroPagGanho==='desconto'?' selected':''}>Desconto</option>
-            <option value="pendente"${filtroPagGanho==='pendente'?' selected':''}>⏳ Pendentes</option>
+            <option value="pendente"${filtroPagGanho==='pendente'?' selected':''}>Pendentes</option>
           </select>`:''}
           <span class="col-count">${col.id==='ganho'&&filtroPagGanho?leads.length+'/'+totalSemFiltroPag:leads.length}</span>
           ${col.id==='pendentes'?`<button class="col-expand-btn col-export-btn" onclick="copiarPendentesWhatsApp()" title="Copiar Pendentes para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button>`:''}
@@ -4151,9 +4151,10 @@ let filtroPagGanho='';
 function setFiltroPagGanho(v){ filtroPagGanho=v||''; render(); }
 function aplicarFiltroPagGanho(colId, leads){
   if(colId!=='ganho' || !filtroPagGanho) return leads;
+  const temTexto=(l,palavra)=>(l.comentarios||'').toLowerCase().includes(palavra);
   if(filtroPagGanho==='pago') return leads.filter(l=>l.comissaoStatus==='pago');
-  if(filtroPagGanho==='pix') return leads.filter(l=>l.comissaoStatus==='pago'&&l.comissaoFormaPagamento==='pix');
-  if(filtroPagGanho==='desconto') return leads.filter(l=>l.comissaoStatus==='pago'&&l.comissaoFormaPagamento==='desconto');
+  if(filtroPagGanho==='pix') return leads.filter(l=>(l.comissaoFormaPagamento||'')==='pix'||temTexto(l,'pix'));
+  if(filtroPagGanho==='desconto') return leads.filter(l=>(l.comissaoFormaPagamento||'')==='desconto'||temTexto(l,'desconto'));
   if(filtroPagGanho==='pendente') return leads.filter(l=>l.comissaoStatus!=='pago');
   return leads;
 }
