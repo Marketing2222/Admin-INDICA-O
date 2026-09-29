@@ -3017,6 +3017,7 @@ function fmtDateTime(iso) {
   return d.toLocaleDateString('pt-BR') + '\n' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 }
 function now() { return new Date().toISOString(); }
+function hojeInput(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function getCol(id)  { return state.columns.find(c=>c.id===id); }
 function getLead(id) { return state.leads.find(l=>l.id===id); }
 function sortedCols(){ return [...state.columns].sort((a,b)=>(a.order||0)-(b.order||0)); }
@@ -4694,7 +4695,7 @@ function openPagarComissao(leadId){
   pagarLeadId=leadId;
   document.getElementById('pagar-cliente-info').textContent=(lead.clienteNome||'—')+(lead.clienteWhatsapp?' · '+lead.clienteWhatsapp:'');
   document.getElementById('pagar-forma').value=lead.comissaoFormaPagamento||'';
-  document.getElementById('pagar-data').value=fmtDateInput(lead.comissaoDataPagamento||'');
+  document.getElementById('pagar-data').value=fmtDateInput(lead.comissaoDataPagamento||hojeInput());
   document.getElementById('pagar-valor').value=lead.comissaoValor||(state.prefs?.defaultComissao||'40,00');
   document.getElementById('pagar-obs').value=lead.comissaoObs||'';
   document.getElementById('pagar-toggle-paga').classList.toggle('on',lead.comissaoStatus==='pago');
