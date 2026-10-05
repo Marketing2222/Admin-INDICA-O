@@ -1944,6 +1944,15 @@
       <button class="btn btn-primary" onclick="addTemplate()" style="font-size:11px;padding:7px 12px">＋</button>
     </div>
 
+    <!-- Colaboradores (Lista de Pendentes) -->
+    <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--border)">Colaboradores (Lista de Pendentes)</p>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">Usados pelo botão 📋 da coluna PENDENTE. Os leads são distribuídos em ciclo pela ordem da lista.</div>
+    <div id="colab-manage-list"></div>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <input type="text" id="colab-new-name" class="form-control" placeholder="Nome do colaborador" style="flex:1;font-size:12px;padding:7px 10px" onkeydown="if(event.key==='Enter'){event.preventDefault();addColab();}">
+      <button class="btn btn-primary" onclick="addColab()" style="font-size:11px;padding:7px 12px">＋</button>
+    </div>
+
   </div>
   <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0">
     <button class="btn btn-ghost" onclick="closePanelPersonalize()">Cancelar</button>
@@ -2927,6 +2936,7 @@ const DEFAULT_TEMPLATES = [
   { label:'Lead ganho', text:'Lead ganho. Instalação concluída, dia 00/00/2026.' },
   { label:'Via PIX', text:'Comissão via PIX:' },
 ];
+const DEFAULT_COLABORADORES = ['BRUNA','J. MELO','LETYCYA','LETICIA','FLAVIANNE'];
 let users = [];
 let currentUser = null;
 let clients = [];
@@ -3519,7 +3529,7 @@ function renderTimeline(hist){
 
 // ===== COPIAR PENDENTES PARA WHATSAPP =====
 function copiarPendentesWhatsApp(){
-  const colaboradores = ['BRUNA','J. MELO','LETYCYA','LETICIA','FLAVIANNE'];
+  const colaboradores = getColaboradores();
   const pendentesCol = state.columns.find(c => c.id === 'pendentes');
   if(!pendentesCol){ toast('Coluna Pendentes não encontrada','error'); return; }
   let leads = state.leads.filter(l => l.columnId === 'pendentes' || l.etapa === 'pendentes');
@@ -3532,7 +3542,7 @@ function copiarPendentesWhatsApp(){
   if(leads.length === 0){ toast('Nenhum lead na coluna Pendentes','info'); return; }
   var lines = ['*📋 PENDENTES (' + leads.length + ')*', ''];
   leads.forEach(function(l, i){
-    var colab = colaboradores[i % colaboradores.length];
+    var colab = colaboradores.length ? colaboradores[i % colaboradores.length] : '—';
     lines.push('*' + (i + 1) + '.* CLIENTE: ' + (l.clienteNome || '—'));
     lines.push('   LEAD: ' + (l.leadNome || '—'));
     lines.push('   WHATSAPP: ' + (l.leadWhatsapp || '—'));
@@ -3792,6 +3802,7 @@ function openPersonalize(){
   const logoRemoveBtn=document.getElementById('login-logo-remove-btn');
   logoRemoveBtn.style.display=prefs.loginLogo?'inline-block':'none';
   renderTemplateManage();
+  renderColabManage();
   document.getElementById('panel-personalize').classList.add('open');
 }
 function closePanelPersonalize(){ document.getElementById('panel-personalize').classList.remove('open'); }
@@ -4023,6 +4034,76 @@ function editTemplate(i){
   state.prefs.templates[i]={label:newLabel.trim(),text:newText.trim()};
   renderTemplateManage();
   toast('Template atualizado!','success');
+}
+
+// ===== COLABORADORES (lista de pendentes) =====
+function getColaboradores(){
+  const arr=(state.prefs||{}).colaboradores;
+  if(Array.isArray(arr)) return arr.filter(n=>typeof n==='string');
+  return DEFAULT_COLABORADORES.slice();
+}
+function setColaboradores(arr){
+  state.prefs=state.prefs||{};
+  state.prefs.colaboradores=arr;
+}
+function renderColabManage(){
+  const el=document.getElementById('colab-manage-list'); if(!el) return;
+  const list=getColaboradores();
+  if(!list.length){ el.innerHTML='<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">Nenhum colaborador. A lista copiada mostrará <strong>COLABORADOR: —</strong></div>'; return; }
+  el.innerHTML=list.map((nome,i)=>`
+    <div class="tpl-item">
+      <span class="tpl-item-label">${escHtml(nome)}</span>
+      <div class="tpl-item-btns">
+        <button class="col-manage-btn" onclick="moveColabUp(${i})" title="Mover para cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+        <button class="col-manage-btn" onclick="moveColabDown(${i})" title="Mover para baixo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></button>
+        <button class="col-manage-btn" onclick="editColab(${i})" title="Editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+        <button class="col-manage-btn" onclick="removeColab(${i})" title="Excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </div>
+    </div>`).join('');
+}
+function addColab(){
+  const inp=document.getElementById('colab-new-name');
+  const nome=(inp.value||'').trim();
+  if(!nome){ toast('Informe o nome do colaborador','error'); return; }
+  const list=getColaboradores();
+  if(list.some(n=>n.toUpperCase()===nome.toUpperCase())){ toast('Colaborador já existe','error'); return; }
+  list.push(nome);
+  setColaboradores(list);
+  inp.value='';
+  renderColabManage();
+  toast('Colaborador adicionado!','success');
+}
+function editColab(i){
+  const list=getColaboradores();
+  const atual=list[i]; if(atual===undefined) return;
+  const novo=prompt('Nome do colaborador:',atual);
+  if(novo===null) return;
+  if(!novo.trim()){ toast('Nome é obrigatório','error'); return; }
+  list[i]=novo.trim();
+  setColaboradores(list);
+  renderColabManage();
+  toast('Colaborador atualizado!','success');
+}
+function removeColab(i){
+  const list=getColaboradores();
+  list.splice(i,1);
+  setColaboradores(list);
+  renderColabManage();
+  toast('Colaborador removido!','info');
+}
+function moveColabUp(i){
+  if(i<=0) return;
+  const list=getColaboradores();
+  const a=list[i-1]; list[i-1]=list[i]; list[i]=a;
+  setColaboradores(list);
+  renderColabManage();
+}
+function moveColabDown(i){
+  const list=getColaboradores();
+  if(i>=list.length-1) return;
+  const a=list[i+1]; list[i+1]=list[i]; list[i]=a;
+  setColaboradores(list);
+  renderColabManage();
 }
 
 // ===== MODALS =====
