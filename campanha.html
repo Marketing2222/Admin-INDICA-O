@@ -928,8 +928,32 @@
     .cam-login-card:hover { box-shadow: 0 8px 32px rgba(29,78,216,0.08); border-color: rgba(29,78,216,0.2); }
     .cam-dashboard-card { transition: box-shadow 0.3s ease; }
     .cam-dashboard-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.08); }
-    .cam-stat { transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: default; }
+    .cam-stat { transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
     .cam-stat:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    .cam-stat.cam-stat-active { outline: 2px solid var(--primary-light, #3b82f6); outline-offset: 2px; }
+    .cam-stat-tip {
+      position: fixed;
+      z-index: 300;
+      max-width: 260px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.45;
+      text-align: left;
+      text-transform: none;
+      letter-spacing: normal;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px);
+      transition: opacity .18s ease, transform .18s ease, visibility .18s;
+      pointer-events: none;
+    }
+    .cam-stat-tip.show { opacity: 1; visibility: visible; transform: translateY(0); }
     .cam-faq-item { transition: box-shadow 0.2s ease, border-color 0.2s ease; }
     .cam-faq-item:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.05); border-color: var(--primary-light, #3b82f6); }
     .cam-sorte-banner { transition: box-shadow 0.3s ease; }
@@ -1139,23 +1163,23 @@
           </div>
 
           <div class="cam-dash-stats">
-            <div class="cam-stat cam-stat-indicados">
+            <div class="cam-stat cam-stat-indicados" data-explicacao="Pessoas indicadas que ainda estão no processo comercial.">
               <div class="cam-stat-num" id="dash-indicados">0</div>
               <div class="cam-stat-label">Indicados</div>
             </div>
-            <div class="cam-stat cam-stat-atendimento">
+            <div class="cam-stat cam-stat-atendimento" data-explicacao="Indicados que já estão sendo atendidos pela equipe comercial.">
               <div class="cam-stat-num" id="dash-atendimento">0</div>
               <div class="cam-stat-label">Em<br>Atendimento</div>
             </div>
-            <div class="cam-stat cam-stat-agendados">
+            <div class="cam-stat cam-stat-agendados" data-explicacao="Clientes que já fecharam e têm instalação agendada.">
               <div class="cam-stat-num" id="dash-agendados">0</div>
               <div class="cam-stat-label">Agendados</div>
             </div>
-            <div class="cam-stat cam-stat-nao">
+            <div class="cam-stat cam-stat-nao" data-explicacao="Pessoa indicada que não fechou a contratação do plano.">
               <div class="cam-stat-num" id="dash-nao">0</div>
               <div class="cam-stat-label">Não<br>Instalou</div>
             </div>
-            <div class="cam-stat cam-stat-instalou">
+            <div class="cam-stat cam-stat-instalou" data-explicacao="Clientes indicados que tiveram a instalação concluída.">
               <div class="cam-stat-num" id="dash-instalou">0</div>
               <div class="cam-stat-label">Instalou</div>
             </div>
@@ -1910,6 +1934,52 @@
         if (val > 0) animateCounter(el, val);
       });
     }
+
+    // ===== EXPLICAÇÃO DAS ETAPAS (clique nos cards de status) =====
+    let camStatTip = null, camStatTipCard = null, camStatTipTimer = null;
+
+    function hideCamStatTip() {
+      if (camStatTipTimer) { clearTimeout(camStatTipTimer); camStatTipTimer = null; }
+      if (camStatTip) camStatTip.classList.remove('show');
+      if (camStatTipCard) camStatTipCard.classList.remove('cam-stat-active');
+      camStatTipCard = null;
+    }
+
+    function showCamStatTip(card) {
+      const text = card.getAttribute('data-explicacao');
+      if (!text) return;
+      if (!camStatTip) {
+        camStatTip = document.createElement('div');
+        camStatTip.className = 'cam-stat-tip';
+        document.body.appendChild(camStatTip);
+      }
+      camStatTip.textContent = text;
+      camStatTip.classList.add('show');
+      const r = card.getBoundingClientRect();
+      const tw = camStatTip.offsetWidth;
+      const th = camStatTip.offsetHeight;
+      let left = r.left + r.width / 2 - tw / 2;
+      left = Math.max(10, Math.min(left, window.innerWidth - tw - 10));
+      camStatTip.style.left = left + 'px';
+      let top = r.bottom + 8;
+      if (top + th > window.innerHeight - 10) top = Math.max(10, r.top - th - 8);
+      camStatTip.style.top = top + 'px';
+      if (camStatTipTimer) clearTimeout(camStatTipTimer);
+      camStatTipTimer = setTimeout(hideCamStatTip, 4000);
+    }
+
+    document.addEventListener('click', function (e) {
+      const card = e.target.closest('.cam-stat');
+      if (!card) return;
+      if (camStatTipCard === card) { hideCamStatTip(); return; }
+      hideCamStatTip();
+      camStatTipCard = card;
+      card.classList.add('cam-stat-active');
+      showCamStatTip(card);
+    });
+
+    window.addEventListener('scroll', hideCamStatTip, { passive: true });
+    window.addEventListener('resize', hideCamStatTip);
 
     // ===== LOADING SPINNER =====
     function showBtnLoading(btn) {
