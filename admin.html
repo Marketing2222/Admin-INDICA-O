@@ -749,7 +749,7 @@
     .toast.info    { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #60a5fa; }
 
     /* ===== MISC ===== */
-    .hidden { display: none !important; }
+    .hidden:not(.flatpickr-day) { display: none !important; }
     .bg-glow { position: fixed; pointer-events: none; z-index: 0; border-radius: 50%; filter: blur(100px); opacity: var(--glow-opacity, 0.05); }
     #glow1 { width: 600px; height: 600px; top: -200px; left: -100px; background: #3b82f6; }
     #glow2 { width: 500px; height: 500px; bottom: -150px; right: -100px; background: #06b6d4; }
