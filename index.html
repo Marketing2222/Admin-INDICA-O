@@ -279,6 +279,28 @@
       cursor: not-allowed;
     }
 
+    .form-control.is-invalid {
+      border-color: rgba(239, 68, 68, 0.65);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+    }
+
+    .form-control.is-valid {
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    /* Aviso inline do telefone (força os 11 dígitos) */
+    .field-msg {
+      display: none;
+      font-size: 12px;
+      line-height: 1.4;
+      margin-top: 6px;
+      color: #fbbf24;
+    }
+
+    .field-msg.show { display: block; }
+    .field-msg.error { color: #fca5a5; }
+    .field-msg.ok { color: #86efac; }
+
     /* Submit Button */
     .btn-submit {
       width: 100%;
@@ -674,7 +696,8 @@
           <!-- Non-Client: WhatsApp Field (only for non-client tab) -->
           <div class="form-group" id="my-whatsapp-group" style="display:none">
             <label for="indicator-whatsapp">Seu WhatsApp</label>
-            <input type="text" id="indicator-whatsapp" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPhone(this);onMyWhatsappChange()" maxlength="15">
+            <input type="text" id="indicator-whatsapp" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPhone(this);checkPhoneField(this);onMyWhatsappChange()" onblur="checkPhoneField(this, true)" maxlength="15" inputmode="numeric" autocomplete="tel">
+            <div class="field-msg" id="indicator-whatsapp-msg"></div>
           </div>
 
           <!-- Indicator Name -->
@@ -692,7 +715,8 @@
           <!-- Lead WhatsApp -->
           <div class="form-group">
             <label for="lead-whatsapp">WhatsApp de quem você vai indicar</label>
-            <input type="text" id="lead-whatsapp" class="form-control" placeholder="" oninput="maskPhone(this)" maxlength="15" required disabled>
+            <input type="text" id="lead-whatsapp" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPhone(this);checkPhoneField(this)" onblur="checkPhoneField(this, true)" maxlength="15" inputmode="numeric" autocomplete="tel" required disabled>
+            <div class="field-msg" id="lead-whatsapp-msg"></div>
           </div>
 
           <!-- PIX Key (Only shown for non-client) -->
@@ -710,7 +734,8 @@
                 <div class="pix-dropdown-item" data-type="aleatoria" onclick="selectPixType('aleatoria')">CHAVE ALEATÓRIA</div>
               </div>
             </div>
-            <input type="text" id="indicator-pix" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPixByType(this)" disabled>
+            <input type="text" id="indicator-pix" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPixByType(this);checkPixField()" onblur="checkPixField(true)" disabled>
+            <div class="field-msg" id="indicator-pix-msg"></div>
           </div>
 
           <!-- Submit Button -->
@@ -784,6 +809,8 @@
     // Phone Mask
     function maskPhone(input) {
       let v = input.value.replace(/\D/g, '');
+      // Remove DDI 55 colado/ex.: "+55 (11) 99999-9999" — senão a máscara corta os dígitos do fim
+      if (v.substring(0, 2) === '55' && v.length >= 12) v = v.slice(2);
       if (v.length > 11) v = v.slice(0, 11);
       if (v.length > 10) {
         v = v.replace(/^(\d\d)(\d{5})(\d{4}).*/, '($1) $2-$3');
@@ -795,6 +822,78 @@
         v = v.replace(/^(\d*)/, '($1');
       }
       input.value = v;
+    }
+
+    // ===== Validação de telefone: força os 11 dígitos (DDD + 9 + número) =====
+    function phoneDigits(value) {
+      let d = String(value || '').replace(/\D/g, '');
+      if (d.substring(0, 2) === '55' && d.length >= 12) d = d.slice(2);
+      return d.slice(0, 11);
+    }
+
+    function isValidPhone(value) {
+      const d = phoneDigits(value);
+      if (d.length !== 11) return false;
+      const ddd = parseInt(d.substring(0, 2), 10);
+      return ddd >= 11 && ddd <= 99 && d.charAt(2) === '9';
+    }
+
+    function focusField(el) {
+      if (!el) return;
+      if (el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      setTimeout(function() { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }, 250);
+    }
+
+    function clearPhoneFeedback(inputId) {
+      const input = document.getElementById(inputId);
+      const msg = document.getElementById(inputId + '-msg');
+      if (input) input.classList.remove('is-invalid', 'is-valid');
+      if (msg) { msg.className = 'field-msg'; msg.textContent = ''; }
+    }
+
+    // Mostra/oculta o aviso embaixo do campo enquanto o número não estiver completo
+    function checkPhoneField(input, force) {
+      if (!input) return false;
+      const msg = document.getElementById(input.id + '-msg');
+      const d = phoneDigits(input.value);
+      const valid = isValidPhone(input.value);
+
+      if (d.length === 0) {
+        input.classList.remove('is-invalid', 'is-valid');
+        if (msg) { msg.className = 'field-msg'; msg.textContent = ''; }
+        return false;
+      }
+      if (valid) {
+        input.classList.remove('is-invalid');
+        if (force) input.classList.add('is-valid');
+        if (msg) {
+          msg.className = 'field-msg show ok';
+          msg.textContent = 'Número completo (11 dígitos).';
+        }
+        return true;
+      }
+
+      input.classList.remove('is-valid');
+      const falta = 11 - d.length;
+      if (falta > 0) {
+        if (force) input.classList.add('is-invalid');
+        if (msg) {
+          msg.className = 'field-msg show' + (force ? ' error' : '');
+          msg.textContent = 'Faltam ' + falta + ' dígito' + (falta > 1 ? 's' : '') + ' — digite os 11: (DDD) 9 + número.';
+        }
+      } else {
+        input.classList.add('is-invalid');
+        if (msg) {
+          msg.className = 'field-msg show error';
+          msg.textContent = 'Número inválido — confira o DDD e o nono dígito (precisa ser 9).';
+        }
+      }
+      return false;
+    }
+
+    function checkPixField(force) {
+      if (pixType !== 'celular') { clearPhoneFeedback('indicator-pix'); return true; }
+      return checkPhoneField(document.getElementById('indicator-pix'), force);
     }
 
     // CPF Lookup — placeholder para API IXC
@@ -861,12 +960,12 @@
 
     // WhatsApp change handler (non-client)
     async function onMyWhatsappChange() {
-      const wp = document.getElementById('indicator-whatsapp').value.replace(/\D/g, '');
+      const wpValue = document.getElementById('indicator-whatsapp').value;
       const nameInput = document.getElementById('indicator-name');
       const errorBox = document.getElementById('error-box');
       errorBox.style.display = 'none';
 
-      if (wp.length < 10) {
+      if (!isValidPhone(wpValue)) {
         nameInput.value = '';
         nameInput.placeholder = 'Digite seu nome completo';
         nameInput.readOnly = false;
@@ -930,9 +1029,10 @@
         leadWhatsapp.value = '';
         leadName.placeholder = '';
         leadWhatsapp.placeholder = '';
+        clearPhoneFeedback('lead-whatsapp');
       } else {
         leadName.placeholder = '';
-        leadWhatsapp.placeholder = '';
+        leadWhatsapp.placeholder = '(XX) XXXXX-XXXX';
       }
     }
 
@@ -961,6 +1061,7 @@
       pixInput.placeholder = placeholders[type] || '';
       pixInput.maxLength = type === 'email' ? 255 : 50;
       pixInput.value = '';
+      clearPhoneFeedback('indicator-pix');
       pixInput.focus();
     }
 
@@ -1043,6 +1144,8 @@
       isClientMode = isClient;
       clientValidated = false;
       document.getElementById('error-box').style.display = 'none';
+      clearPhoneFeedback('indicator-whatsapp');
+      clearPhoneFeedback('indicator-pix');
 
       const tabClient = document.getElementById('tab-client');
       const tabNonClient = document.getElementById('tab-non-client');
@@ -1235,6 +1338,16 @@
         errorBox.style.display = 'block';
         return;
       }
+      if (!isClientMode) {
+        const myWpEl = document.getElementById('indicator-whatsapp');
+        if (!isValidPhone(myWpEl.value)) {
+          checkPhoneField(myWpEl, true);
+          errorBox.textContent = 'Seu WhatsApp está incompleto: digite os 11 dígitos (DDD + 9 + número).';
+          errorBox.style.display = 'block';
+          focusField(myWpEl);
+          return;
+        }
+      }
       if (!clientName || clientName.length < 2) {
         errorBox.textContent = 'Nome do indicador é obrigatório.';
         errorBox.style.display = 'block';
@@ -1245,10 +1358,12 @@
         errorBox.style.display = 'block';
         return;
       }
-      const leadWpDigits = leadWhatsapp.replace(/\D/g, '');
-      if (!leadWhatsapp || leadWpDigits.length < 10) {
-        errorBox.textContent = 'WhatsApp do indicado inválido (mínimo 10 dígitos).';
+      const leadWpEl = document.getElementById('lead-whatsapp');
+      if (!isValidPhone(leadWhatsapp)) {
+        checkPhoneField(leadWpEl, true);
+        errorBox.textContent = 'WhatsApp do indicado está incompleto: digite os 11 dígitos (DDD + 9 + número).';
         errorBox.style.display = 'block';
+        focusField(leadWpEl);
         return;
       }
       if (!isClientMode) {
@@ -1256,6 +1371,13 @@
         if (!pixValue) {
           errorBox.textContent = 'Chave PIX é obrigatória.';
           errorBox.style.display = 'block';
+          return;
+        }
+        if (pixType === 'celular' && !isValidPhone(document.getElementById('indicator-pix').value)) {
+          checkPixField(true);
+          errorBox.textContent = 'Chave PIX (celular) incompleta: digite os 11 dígitos (DDD + 9 + número).';
+          errorBox.style.display = 'block';
+          focusField(document.getElementById('indicator-pix'));
           return;
         }
         if (pixType === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById('indicator-pix').value.trim())) {
@@ -1322,6 +1444,9 @@
     function resetForm() {
       document.getElementById('lead-name').value = '';
       document.getElementById('lead-whatsapp').value = '';
+      clearPhoneFeedback('lead-whatsapp');
+      clearPhoneFeedback('indicator-whatsapp');
+      clearPhoneFeedback('indicator-pix');
       document.getElementById('form-screen').style.display = 'block';
       document.getElementById('success-screen').style.display = 'none';
       document.getElementById('error-box').style.display = 'none';

@@ -725,6 +725,12 @@ app.post('/api/public-indicacao', (req, res) => {
   if (!clientName || !leadName || !leadWhatsapp) {
     return res.status(400).json({ error: 'Preencha todos os campos obrigatórios' });
   }
+  if (!isValidPhoneBR(leadWhatsapp)) {
+    return res.status(400).json({ error: 'WhatsApp do indicado está incompleto: informe os 11 dígitos (DDD + 9 + número).' });
+  }
+  if (!isClient && (pixType || '') === 'celular' && !isValidPhoneBR(clientPix)) {
+    return res.status(400).json({ error: 'Chave PIX (celular) incompleta: informe os 11 dígitos (DDD + 9 + número).' });
+  }
 
   const tracking = uuid().slice(0, 8);
   const baseUrl = req.protocol + '://' + req.get('host');
@@ -994,6 +1000,21 @@ function normalizeDigits(str) {
   if (d.startsWith('55') && d.length >= 12) d = d.slice(2);
   if (d.startsWith('0') && d.length >= 10) d = d.slice(1);
   return d;
+}
+
+// Celular/WhatsApp BR: exige os 11 dígitos (DDD + 9 + 8 números)
+function phoneDigitsBR(value) {
+  let d = String(value || '').replace(/\D/g, '');
+  if (d.startsWith('55') && d.length >= 12) d = d.slice(2);
+  if (d.startsWith('0') && d.length >= 11) d = d.slice(1);
+  return d.slice(0, 11);
+}
+
+function isValidPhoneBR(value) {
+  const d = phoneDigitsBR(value);
+  if (d.length !== 11) return false;
+  const ddd = parseInt(d.slice(0, 2), 10);
+  return ddd >= 11 && ddd <= 99 && d[2] === '9';
 }
 
 // ---------- RATE LIMITING for Campanha APIs ----------
