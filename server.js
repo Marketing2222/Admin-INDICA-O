@@ -721,7 +721,7 @@ function publicRateHit(ip) {
 app.post('/api/public-indicacao', (req, res) => {
   const ip = req.ip;
   if (!publicRateCheck(ip)) return res.status(429).json({ error: 'Muitas requisições. Tente novamente mais tarde.' });
-  const { isClient, clientCPF, clientName, leadName, leadWhatsapp, clientPix, pixType } = req.body;
+  const { isClient, clientCPF, clientName, leadName, leadWhatsapp, clientWhatsapp, clientPix, pixType } = req.body;
   if (!clientName || !leadName || !leadWhatsapp) {
     return res.status(400).json({ error: 'Preencha todos os campos obrigatórios' });
   }
@@ -743,13 +743,14 @@ app.post('/api/public-indicacao', (req, res) => {
   // Create or update client
   const clientsList = readStore('clients');
   const cleanPix = clientPix ? String(clientPix).trim() : '';
+  const cleanWhatsapp = clientWhatsapp ? String(clientWhatsapp).trim() : '';
   let client = clientsList.find(c => (c.nome || '').trim().toUpperCase() === String(clientName).trim().toUpperCase());
   if (!client) {
     const newClientId = uuid();
     client = {
       id: newClientId,
       nome: String(clientName).trim().toUpperCase(),
-      whatsapp: '',
+      whatsapp: cleanWhatsapp,
       link_indicacao: `${baseUrl}/?ref=${newClientId}`,
       editado: false,
       pix: cleanPix,
@@ -757,10 +758,19 @@ app.post('/api/public-indicacao', (req, res) => {
     };
     clientsList.push(client);
     writeStore('clients', clientsList);
-  } else if (cleanPix) {
-    client.pix = cleanPix;
-    client.pix_tipo = pixType || client.pix_tipo || 'celular';
-    writeStore('clients', clientsList);
+  } else {
+    let changed = false;
+    if (cleanPix) {
+      client.pix = cleanPix;
+      client.pix_tipo = pixType || client.pix_tipo || 'celular';
+      changed = true;
+    }
+    // Preenche o WhatsApp do não-cliente se o cadastro ainda estiver sem (sem sobrescrever o que já existe)
+    if (cleanWhatsapp && !String(client.whatsapp || '').trim()) {
+      client.whatsapp = cleanWhatsapp;
+      changed = true;
+    }
+    if (changed) writeStore('clients', clientsList);
   }
   if (!client.link_indicacao) {
     client.link_indicacao = `${baseUrl}/?ref=${client.id}`;
