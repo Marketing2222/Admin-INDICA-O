@@ -288,6 +288,36 @@
       border-color: rgba(34, 197, 94, 0.55);
     }
 
+    /* Campo de telefone/WhatsApp com prefixo fixo +55 (marca d'água) */
+    .phone-wrap {
+      position: relative;
+    }
+
+    .phone-wrap .phone-prefix {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      color: var(--text-secondary);
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+
+    .phone-wrap .form-control {
+      padding-left: 52px;
+    }
+
+    .phone-wrap:focus-within .phone-prefix,
+    .phone-wrap:has(.form-control:not(:placeholder-shown)) .phone-prefix {
+      color: var(--text-primary);
+    }
+
+    .phone-wrap:has(.form-control:disabled) .phone-prefix {
+      opacity: 0.4;
+    }
+
     /* Aviso inline do telefone (força os 11 dígitos) */
     .field-msg {
       display: none;
@@ -696,7 +726,10 @@
           <!-- Non-Client: WhatsApp Field (only for non-client tab) -->
           <div class="form-group" id="my-whatsapp-group" style="display:none">
             <label for="indicator-whatsapp">Seu WhatsApp</label>
-            <input type="text" id="indicator-whatsapp" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPhone(this);checkPhoneField(this);onMyWhatsappChange()" onblur="checkPhoneField(this, true)" maxlength="15" inputmode="numeric" autocomplete="tel">
+            <div class="phone-wrap">
+              <span class="phone-prefix">+55</span>
+              <input type="text" id="indicator-whatsapp" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPhone(this);checkPhoneField(this);onMyWhatsappChange()" onblur="checkPhoneField(this, true)" maxlength="15" inputmode="numeric" autocomplete="tel">
+            </div>
             <div class="field-msg" id="indicator-whatsapp-msg"></div>
           </div>
 
@@ -715,7 +748,10 @@
           <!-- Lead WhatsApp -->
           <div class="form-group">
             <label for="lead-whatsapp">WhatsApp de quem você vai indicar</label>
-            <input type="text" id="lead-whatsapp" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPhone(this);checkPhoneField(this)" onblur="checkPhoneField(this, true)" maxlength="15" inputmode="numeric" autocomplete="tel" required disabled>
+            <div class="phone-wrap">
+              <span class="phone-prefix">+55</span>
+              <input type="text" id="lead-whatsapp" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPhone(this);checkPhoneField(this)" onblur="checkPhoneField(this, true)" maxlength="15" inputmode="numeric" autocomplete="tel" required disabled>
+            </div>
             <div class="field-msg" id="lead-whatsapp-msg"></div>
           </div>
 
