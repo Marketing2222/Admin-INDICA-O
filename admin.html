@@ -1703,6 +1703,46 @@
   </div>
 </div>
 
+<!-- ===== MODAL: IMPORTAR RETORNO (COLABORADORES) ===== -->
+<div class="modal-overlay" id="modal-import-colab" style="z-index:15000">
+  <div class="modal-box" style="max-width:660px">
+    <div class="modal-header">
+      <h2 class="modal-title">↩️ Importar Retorno &middot; Pendentes → Em atendimento</h2>
+      <button class="modal-close" onclick="closeModal('modal-import-colab')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- PASSO 1: COLAR -->
+      <div id="imp-colab-step1">
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;line-height:1.6">
+          Cole abaixo a lista que a Bruna retornou. A ordem dos números é a mesma da lista copiada com 📋.
+          <br><span style="opacity:.75">Formatos aceitos: <code>1 - Bruna</code>, <code>1. Bruna</code>, <code>1) Bruna</code>, <code>1 Bruna</code>.</span>
+        </p>
+        <textarea id="imp-colab-text" class="form-control" style="min-height:200px;font-family:monospace;font-size:12px" placeholder="1 - Bruna&#10;2 - Melo&#10;3 - Letycya&#10;4 - Klynger&#10;..."></textarea>
+        <div id="imp-colab-error" style="display:none;color:var(--accent-red,#ef4444);font-size:11px;margin-top:8px;font-weight:600"></div>
+      </div>
+      <!-- PASSO 2: CONFERIR -->
+      <div id="imp-colab-step2" style="display:none">
+        <div id="imp-colab-warn" style="margin-bottom:10px"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+          <button class="btn btn-ghost" style="font-size:11px;padding:5px 9px" onclick="impColabToggleAll(true)">✔ Todos</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:5px 9px" onclick="impColabToggleAll(false)">✘ Nenhum</button>
+          <span style="flex:1"></span>
+          <span id="imp-colab-count" style="font-size:11px;color:var(--text-secondary);font-weight:600"></span>
+        </div>
+        <div id="imp-colab-list" style="border:1px solid var(--border);border-radius:8px;max-height:44vh;overflow-y:auto"></div>
+        <p style="font-size:10px;color:var(--text-muted);margin-top:8px;line-height:1.5">
+          Os selecionados recebem o comentário <strong>“Em atendimento com …”</strong> e vão para a coluna <strong>Em atendimento</strong>. O histórico de cada lead é registrado.
+        </p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="imp-colab-back-btn" onclick="impColabBack()">Cancelar</button>
+      <button class="btn btn-primary" id="imp-colab-parse-btn" onclick="impColabParse()">🔍 Ler lista</button>
+      <button class="btn btn-primary" id="imp-colab-apply-btn" style="display:none" onclick="impColabApply()">🚀 Mover</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== MODAL: ALTERAR SENHA ===== -->
 <div class="modal-overlay" id="modal-settings">
   <div class="modal-box" style="max-width:400px">
@@ -3116,7 +3156,7 @@ function render(){
             <option value="pendente"${filtroPagGanho==='pendente'?' selected':''}>Pendentes</option>
           </select>`:''}
           <span class="col-count">${col.id==='ganho'&&filtroPagGanho?leads.length+'/'+totalSemFiltroPag:leads.length}</span>
-          ${col.id==='pendentes'?`<button class="col-expand-btn col-export-btn" onclick="copiarPendentesWhatsApp()" title="Copiar Pendentes para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button>`:''}
+          ${col.id==='pendentes'?`<button class="col-expand-btn col-export-btn" onclick="copiarPendentesWhatsApp()" title="Copiar Pendentes para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button><button class="col-expand-btn col-export-btn" onclick="openImportColabModal()" title="Importar retorno da Bruna (preencher colaboradores e mover para Em atendimento)" style="color:#f59e0b;border-color:rgba(245,158,11,0.35)">↩️</button>`:''}
           <button class="col-expand-btn" onclick="openColumnPopup('${col.id}')" title="Expandir coluna">↗</button>
         </div>
         <div class="cards-container" data-col-id="${col.id}">${cardsHtml}</div>
@@ -3527,11 +3567,8 @@ function renderTimeline(hist){
   }).join('');
 }
 
-// ===== COPIAR PENDENTES PARA WHATSAPP =====
-function copiarPendentesWhatsApp(){
-  const colaboradores = getColaboradores();
-  const pendentesCol = state.columns.find(c => c.id === 'pendentes');
-  if(!pendentesCol){ toast('Coluna Pendentes não encontrada','error'); return; }
+// ===== LISTA DE PENDENTES (mesma ordem usada na cópia) =====
+function getPendentesParaCopia(){
   let leads = state.leads.filter(l => l.columnId === 'pendentes' || l.etapa === 'pendentes');
   if(calDateStart && calDateEnd) leads = leads.filter(l=>{
     const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
@@ -3539,6 +3576,15 @@ function copiarPendentesWhatsApp(){
     return raw>=calDateStart && raw<=calDateEnd;
   });
   leads.sort((a, b) => (b.criadoEm || b.dataConvite || '').localeCompare(a.criadoEm || a.dataConvite || ''));
+  return leads;
+}
+
+// ===== COPIAR PENDENTES PARA WHATSAPP =====
+function copiarPendentesWhatsApp(){
+  const colaboradores = getColaboradores();
+  const pendentesCol = state.columns.find(c => c.id === 'pendentes');
+  if(!pendentesCol){ toast('Coluna Pendentes não encontrada','error'); return; }
+  const leads = getPendentesParaCopia();
   if(leads.length === 0){ toast('Nenhum lead na coluna Pendentes','info'); return; }
   var lines = ['*📋 PENDENTES (' + leads.length + ')*', ''];
   leads.forEach(function(l, i){
@@ -3561,6 +3607,217 @@ function copiarPendentesWhatsApp(){
     document.body.removeChild(ta);
     toast('Copiado! Cole no WhatsApp', 'success');
   });
+}
+
+// ===== IMPORTAR RETORNO DA BRUNA (PENDENTES -> EM ATENDIMENTO) =====
+let impColabRows = [];       // [{ lead, nome, sel }]
+let impColabParsedCount = 0; // quantos itens a lista colada trouxe
+let impColabRunning = false;
+
+function openImportColabModal(){
+  const leads = getPendentesParaCopia();
+  if(!leads.length){ toast('Nenhum lead na coluna Pendentes','info'); return; }
+  impColabRows = [];
+  impColabParsedCount = 0;
+  const ta = document.getElementById('imp-colab-text');
+  if(ta) ta.value = '';
+  const err = document.getElementById('imp-colab-error');
+  if(err) err.style.display = 'none';
+  impColabShowStep(1);
+  openModal('modal-import-colab');
+  setTimeout(()=>{ const t=document.getElementById('imp-colab-text'); if(t) t.focus(); },120);
+}
+
+function impColabShowStep(n){
+  const s1=document.getElementById('imp-colab-step1');
+  const s2=document.getElementById('imp-colab-step2');
+  const back=document.getElementById('imp-colab-back-btn');
+  const parse=document.getElementById('imp-colab-parse-btn');
+  const apply=document.getElementById('imp-colab-apply-btn');
+  if(!s1||!s2||!back||!parse||!apply) return;
+  if(n===1){
+    s1.style.display=''; s2.style.display='none';
+    back.textContent='Cancelar'; back.onclick=()=>closeModal('modal-import-colab');
+    parse.style.display=''; apply.style.display='none';
+  } else {
+    s1.style.display='none'; s2.style.display='';
+    back.textContent='← Colar de novo'; back.onclick=()=>impColabShowStep(1);
+    parse.style.display='none'; apply.style.display='';
+    impColabUpdateCount();
+  }
+}
+
+// Lê a lista colada: "1 - Bruna", "1. Bruna", "1) Bruna", "1 Bruna"...
+function parseColabList(text){
+  const map = {};
+  let numeros = 0;
+  String(text||'').split(/\r?\n/).forEach(rawLine=>{
+    let s = String(rawLine).replace(/[\u200B-\u200D\uFEFF]/g,'').trim();
+    if(!s) return;
+    s = s.replace(/^[*•▪◦∙·\-–—›»>]+\s*/,'').trim(); // remove bullet inicial
+    const m = s.match(/^(\d{1,3})\s*[-–—.)\]:]?\s*(.+?)\s*$/);
+    if(!m) return;
+    const n = parseInt(m[1],10);
+    if(isNaN(n)) return;
+    let nome = m[2].replace(/^[-–—.)\]:\s]+/,'').replace(/[*_`~]+/g,'').trim();
+    if(!nome) return;
+    if(map[n]===undefined){ map[n]=nome; numeros++; }
+  });
+  // Fallback: se não houver números, usa a ordem das linhas
+  if(numeros===0){
+    let i=0;
+    String(text||'').split(/\r?\n/).forEach(rawLine=>{
+      let s=String(rawLine).replace(/[\u200B-\u200D\uFEFF]/g,'').trim()
+        .replace(/^[*•▪◦∙·\-–—›»>]+\s*/,'').trim()
+        .replace(/^\d{1,3}\s*[-–—.)\]:]?\s*/,'').trim();
+      if(!s) return;
+      if(/^(pendentes?|retorno|colaboradores?|lista|clientes?)\b/i.test(s) || /pendentes?\s*\(\d+\)/i.test(s)) return;
+      i++; if(map[i]===undefined){ map[i]=s; numeros++; }
+    });
+  }
+  return { map, count: numeros };
+}
+
+function impColabParse(){
+  const err = document.getElementById('imp-colab-error');
+  const txt = document.getElementById('imp-colab-text').value;
+  if(/cliente\s*:/i.test(txt)){
+    err.textContent = 'Parece que você colou a própria lista de pendentes. Cole a lista que a Bruna retornou (ex.: "1 - Bruna").';
+    err.style.display = 'block';
+    return;
+  }
+  const res = parseColabList(txt);
+  if(!res.count){
+    err.textContent = 'Não consegui reconhecer nenhum item. Use o formato "1 - Bruna" (número, traço e nome).';
+    err.style.display = 'block';
+    return;
+  }
+  err.style.display = 'none';
+  const leads = getPendentesParaCopia();
+  if(!leads.length){ toast('Nenhum lead na coluna Pendentes','info'); return; }
+  impColabParsedCount = res.count;
+  impColabRows = leads.map((l,i)=>{
+    const nome = res.map[i+1] || '';
+    return { lead:l, nome:nome, sel: !!nome };
+  });
+  renderImpColabList();
+  impColabShowStep(2);
+}
+
+function renderImpColabList(){
+  const el = document.getElementById('imp-colab-list');
+  if(!el) return;
+  const total = impColabRows.length;
+  const semNome = impColabRows.filter(r=>!(r.nome||'').trim()).length;
+  const aviso = document.getElementById('imp-colab-warn');
+  let html = '';
+  if(impColabParsedCount && impColabParsedCount !== total){
+    html += `<div style="font-size:11px;font-weight:600;color:#fbbf24;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:8px 10px;margin-bottom:6px">
+      ⚠️ A lista colada tem <strong>${impColabParsedCount}</strong> ${impColabParsedCount>1?'itens':'item'}, mas há <strong>${total}</strong> pendente${total>1?'s':''}. Confera a ordem antes de mover.</div>`;
+  }
+  if(semNome){
+    html += `<div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px">🟨 ${semNome} lead${semNome>1?'s':''} sem colaborador (linha destacada) — preencha ou deixe desmarcado${semNome>1?'s':''}.</div>`;
+  }
+  if(aviso) aviso.innerHTML = html;
+
+  el.innerHTML = impColabRows.map((r,i)=>{
+    const l = r.lead;
+    const nome = (r.nome||'').trim();
+    return `<div style="display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:${i===total-1?'none':'1px solid var(--border)'};${nome?'':'background:rgba(234,179,8,.08)'}">
+      <input type="checkbox" ${r.sel?'checked':''} onchange="impColabSel(${i},this.checked)" title="Selecionar" style="accent-color:#3b82f6;cursor:pointer;width:14px;height:14px;flex-shrink:0">
+      <span style="width:20px;font-size:11px;font-weight:800;color:var(--text-muted);text-align:center;flex-shrink:0">${i+1}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(l.leadNome||'—')}</div>
+        <div style="font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(l.clienteNome||'—')}${l.leadWhatsapp?' &middot; '+escHtml(l.leadWhatsapp):''}</div>
+      </div>
+      <input class="form-control" value="${escHtml(r.nome||'')}" placeholder="sem colaborador" oninput="impColabName(${i},this.value)" style="max-width:170px;font-size:11px;padding:6px 8px;flex-shrink:0">
+    </div>`;
+  }).join('');
+  impColabUpdateCount();
+}
+
+function impColabSel(i, val){ if(impColabRows[i]) impColabRows[i].sel = !!val; impColabUpdateCount(); }
+function impColabName(i, val){
+  if(!impColabRows[i]) return;
+  impColabRows[i].nome = val;
+  const row = document.getElementById('imp-colab-list').children[i];
+  if(row) row.style.background = (val||'').trim() ? '' : 'rgba(234,179,8,.08)';
+}
+function impColabToggleAll(val){ impColabRows.forEach(r=>r.sel=!!val); renderImpColabList(); }
+function impColabUpdateCount(){
+  const btn = document.getElementById('imp-colab-apply-btn');
+  const cnt = document.getElementById('imp-colab-count');
+  if(!btn) return;
+  const n = impColabRows.filter(r=>r.sel).length;
+  btn.textContent = `🚀 Mover ${n} para Em atendimento`;
+  btn.disabled = n===0;
+  btn.style.opacity = n===0 ? .5 : 1;
+  if(cnt) cnt.textContent = `${n} de ${impColabRows.length} selecionado${impColabRows.length===1?'':'s'}`;
+}
+function impColabBack(){ impColabShowStep(1); }
+
+function getColAtendimentoId(){
+  const cols = state.columns || [];
+  const c = cols.find(x=>x.id==='em-atend')
+    || cols.find(x=>{ const n=(x.name||'').toLowerCase(); return n.includes('atendimento') && !n.includes('comiss'); });
+  return c ? c.id : 'em-atend';
+}
+
+async function impColabApply(){
+  if(impColabRunning) return;
+  const sel = impColabRows.filter(r=>r.sel);
+  if(!sel.length){ toast('Nenhum lead selecionado','info'); return; }
+  const semNome = sel.filter(r=>!(r.nome||'').trim());
+  if(semNome.length){
+    const nums = semNome.map(r=>impColabRows.indexOf(r)+1).join(', ');
+    toast(`Preencha o colaborador do${semNome.length>1?'s':''} item${semNome.length>1?'s':''}: ${nums} — ou desmarque${semNome.length>1?'m':''}`,'error',4500);
+    return;
+  }
+  const alvoId = getColAtendimentoId();
+  const alvoNome = getCol(alvoId)?.name || 'Em atendimento';
+
+  impColabRunning = true;
+  const btn = document.getElementById('imp-colab-apply-btn');
+  const back = document.getElementById('imp-colab-back-btn');
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Movendo...'; }
+  if(back) back.disabled = true;
+
+  let ok = 0, falhas = 0, pulados = 0;
+  // Serializado: o servidor grava arquivo por requisição (paralelo poderia corromper)
+  for(const r of sel){
+    const l = r.lead;
+    if(!l || (l.columnId!=='pendentes' && l.etapa!=='pendentes')){ pulados++; continue; }
+    const nome = r.nome.trim();
+    const comentario = 'Em atendimento com ' + nome;
+    const oldCol = l.columnId || l.etapa;
+    const oldCom = l.comentarios;
+    l.comentarios = comentario;
+    l.columnId = alvoId;
+    l.etapa = alvoId;
+    addHistory(l, comentario, oldCol, alvoId);
+    try {
+      await api('PUT', `/api/leads/${l.id}`, toSnake(l));
+      ok++;
+    } catch(ex) {
+      falhas++;
+      l.columnId = oldCol; l.etapa = oldCol; l.comentarios = oldCom;
+      if(l.historico && l.historico.length) l.historico.shift();
+    }
+  }
+
+  impColabRunning = false;
+  if(btn) btn.disabled = false;
+  if(back) back.disabled = false;
+  closeModal('modal-import-colab');
+  render();
+
+  if(falhas) toast(`${ok} movidos, ${falhas} falharam. Tente novamente.`, 'error', 5000);
+  else if(ok===0) toast('Nada movido' + (pulados? ` (${pulados} já não estavam em Pendentes)` : ''), 'info', 4000);
+  else {
+    let msg = `${ok} lead${ok>1?'s':''} movido${ok>1?'s':''} para "${alvoNome}"`;
+    if(pulados) msg += ` (${pulados} ignorado${pulados>1?'s':''})`;
+    toast(msg, 'success', 4500);
+  }
 }
 
 // ===== DELETE =====
