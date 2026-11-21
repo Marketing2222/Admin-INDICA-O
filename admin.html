@@ -428,6 +428,29 @@
       60% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.15); opacity: 0.8; }
       100% { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 0.7; }
     }
+
+    /* ===== ALERTA DE AGENDAMENTO (coluna AGENDADO) ===== */
+    .lead-card.alerta::after {
+      content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      animation: alertaPulse 1.5s ease-in-out infinite;
+    }
+    .lead-card.alerta-atrasado { border-color: rgba(239,68,68,.6); }
+    .lead-card.alerta-atrasado::after {
+      background: radial-gradient(130% 110% at 50% 50%, rgba(239,68,68,.38), rgba(239,68,68,.10));
+    }
+    .lead-card.alerta-hoje { border-color: rgba(245,158,11,.6); }
+    .lead-card.alerta-hoje::after {
+      background: radial-gradient(130% 110% at 50% 50%, rgba(245,158,11,.36), rgba(245,158,11,.10));
+    }
+    .lead-card.alerta-atrasado:hover { border-color: rgba(239,68,68,.95); }
+    .lead-card.alerta-hoje:hover { border-color: rgba(245,158,11,.95); }
+    .lead-card.alerta .card-top,
+    .lead-card.alerta .card-info,
+    .lead-card.alerta .card-footer { position: relative; z-index: 1; }
+    @keyframes alertaPulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .lead-card.alerta::after { animation: none; opacity: .75; }
+    }
     .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
     .card-lead-name { font-size: 12px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
     .card-badge { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 20px; background: var(--bg-elevated); color: var(--text-secondary); white-space: nowrap; flex-shrink: 0; }
@@ -3083,6 +3106,74 @@ function timeAgo(from,to){
   return s+'s';
 }
 
+// ===== ALERTA DE AGENDAMENTO (coluna AGENDADO) =====
+function isColAgendado(col){
+  if(!col) return false;
+  if(col.id==='agendado') return true;
+  const n=String(col.name||'').toLowerCase();
+  return n.indexOf('agendado')>=0 && n.indexOf('reagend')<0;
+}
+// Lê a data de agendamento escrita no comentário: "19/11/2026 15:00", "19/11/2026 às 15h"
+// Usa a ÚLTIMA data do texto (anotações novas são escritas por cima) e ignora "00/00/2026".
+function extrairAgendamento(texto){
+  if(!texto) return null;
+  const re=/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})(?:\s*(?:às|as|a)?\s*(\d{1,2})\s*[:h.]\s*(\d{2}))?/gi;
+  let m, achado=null;
+  while((m=re.exec(String(texto)))){
+    const d=parseInt(m[1],10), mo=parseInt(m[2],10), y=parseInt(m[3],10);
+    if(!(d>=1 && d<=31 && mo>=1 && mo<=12 && y>=2000 && y<=2100)) continue;
+    achado={
+      d, mo, y,
+      hora: m[4]!=null ? Math.min(23,parseInt(m[4],10)) : null,
+      min:  m[5]!=null ? Math.min(59,parseInt(m[5],10)) : null,
+      idx: m.index, len: m[0].length
+    };
+  }
+  if(!achado) return null;
+  const dt=new Date(achado.y, achado.mo-1, achado.d);
+  if(isNaN(dt.getTime()) || dt.getDate()!==achado.d) return null;
+  return achado;
+}
+// 'atrasado' = data passou | 'hoje' = vence hoje (fica laranja o dia todo) | null = sem alerta
+function statusAgendamento(lead){
+  if(!lead) return null;
+  const colId=lead.columnId||lead.etapa;
+  if(!isColAgendado(getCol(colId)||{id:colId})) return null;
+  const ag=extrairAgendamento(lead.comentarios||'');
+  if(!ag) return null;
+  const agora=new Date();
+  const hoje=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate());
+  const ref=new Date(ag.y, ag.mo-1, ag.d);
+  const diff=Math.round((ref-hoje)/86400000);
+  if(diff<0) return {tipo:'atrasado', ag, dias:-diff};
+  if(diff===0) return {tipo:'hoje', ag, dias:0};
+  return null;
+}
+function badgeAgendamento(a){
+  if(!a) return '';
+  const atrasado=a.tipo==='atrasado';
+  const corTxt=atrasado?'#fca5a5':'#fcd34d';
+  const corBg=atrasado?'rgba(239,68,68,.22)':'rgba(245,158,11,.22)';
+  const dt=String(a.ag.d).padStart(2,'0')+'/'+String(a.ag.mo).padStart(2,'0')+'/'+a.ag.y;
+  let txt=atrasado?'⚠️':'⏰';
+  if(!atrasado && a.ag.hora!=null) txt+=' '+String(a.ag.hora).padStart(2,'0')+':'+String(a.ag.min||0).padStart(2,'0');
+  const titulo=atrasado
+    ? 'Atrasado desde '+dt+(a.dias>1?' ('+a.dias+' dias)':'')
+    : 'Vence hoje, '+dt;
+  return `<span class="card-badge" style="background:${corBg};color:${corTxt};font-size:11px;padding:3px 6px" title="${titulo}">${txt}</span>`;
+}
+// Comenta a data do agendamento em destaque dentro do texto do card
+function comentarioDestacado(lead,a){
+  const txt=String(lead.comentarios||'');
+  if(!a||!a.ag||a.ag.idx==null) return escHtml(txt.substring(0,50))+(txt.length>50?'…':'');
+  const fim=Math.min(txt.length, Math.max(50, a.ag.idx+a.ag.len+8));
+  const antes=txt.slice(0, Math.min(a.ag.idx, fim));
+  const dentro=(a.ag.idx<fim) ? txt.slice(a.ag.idx, Math.min(a.ag.idx+a.ag.len, fim)) : '';
+  const depois=(a.ag.idx+a.ag.len<fim) ? txt.slice(a.ag.idx+a.ag.len, fim) : '';
+  const cor=a.tipo==='atrasado'?'#fca5a5':'#fcd34d';
+  return escHtml(antes)+`<b style="color:${cor};font-style:normal">${escHtml(dentro)}</b>`+escHtml(depois)+(fim<txt.length?'…':'');
+}
+
 // ===== TOAST =====
 function toast(msg, type='info', ms=3000) {
   const icons = {success:'✅',error:'❌',info:'ℹ️'};
@@ -3142,6 +3233,13 @@ function render(){
       const cardsHtml = leads.length === 0
         ? `<div class="cards-empty"><div class="cards-empty-icon">📭</div><div>Nenhum lead</div></div>`
         : leads.map(l => renderCard(l, col)).join('');
+      let nAtrasado=0, nHoje=0;
+      if(isColAgendado(col)) leads.forEach(l=>{
+        const a=statusAgendamento(l);
+        if(!a) return;
+        if(a.tipo==='atrasado') nAtrasado++;
+        else if(a.tipo==='hoje') nHoje++;
+      });
       colEl.innerHTML = `
         <div class="col-header">
           <div class="col-header-left">
@@ -3156,6 +3254,8 @@ function render(){
             <option value="pendente"${filtroPagGanho==='pendente'?' selected':''}>Pendentes</option>
           </select>`:''}
           <span class="col-count">${col.id==='ganho'&&filtroPagGanho?leads.length+'/'+totalSemFiltroPag:leads.length}</span>
+          ${nAtrasado?`<span class="col-count" title="Agendamentos atrasados" style="background:rgba(239,68,68,.18);color:#fca5a5">⚠️ ${nAtrasado}</span>`:''}
+          ${nHoje?`<span class="col-count" title="Vencem hoje" style="background:rgba(245,158,11,.18);color:#fcd34d">⏰ ${nHoje}</span>`:''}
           ${col.id==='pendentes'?`<button class="col-expand-btn col-export-btn" onclick="copiarPendentesWhatsApp()" title="Copiar Pendentes para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button><button class="col-expand-btn col-export-btn" onclick="openImportColabModal()" title="Importar retorno da Bruna (preencher colaboradores e mover para Em atendimento)" style="color:#f59e0b;border-color:rgba(245,158,11,0.35)">↩️</button>`:''}
           <button class="col-expand-btn" onclick="openColumnPopup('${col.id}')" title="Expandir coluna">↗</button>
         </div>
@@ -3175,20 +3275,24 @@ function render(){
 
 function renderCard(lead,col){
   const date = fmtDate(lead.dataConvite||lead.criadoEm);
+  const alerta = statusAgendamento(lead);
+  const badgeHtml = lead.comissaoStatus==='pago'
+    ? `<span class="card-badge" style="background:rgba(16,185,129,0.15);color:#34d399;display:flex;flex-direction:column;line-height:1.1"><span style="font-size:8px;letter-spacing:.05em">PAGO</span><span>${timeAgo(lead.criadoEm,lead.comissaoDataPagamento?new Date(lead.comissaoDataPagamento).getTime():null)}</span></span>`
+    : (alerta ? badgeAgendamento(alerta) : `<span class="card-badge" style="background:${col.color}1a;color:${col.color}">${timeAgo(lead.criadoEm)}</span>`);
   return `
-    <div class="lead-card${lead.comissaoStatus==='pago'?' pago':''}" data-lead-id="${lead.id}" draggable="true"
+    <div class="lead-card${lead.comissaoStatus==='pago'?' pago':''}${alerta?' alerta alerta-'+alerta.tipo:''}" data-lead-id="${lead.id}" draggable="true"
       onclick="openLead('${lead.id}')"
       ondragstart="onDragStart(event,'${lead.id}')"
       ondragend="onDragEnd(event)"
       style="--col-color:${col.color}">
       <div class="card-top">
         <span class="card-lead-name">${escHtml(lead.leadNome||'Lead sem nome')}</span>
-        ${lead.comissaoStatus==='pago'?`<span class="card-badge" style="background:rgba(16,185,129,0.15);color:#34d399;display:flex;flex-direction:column;line-height:1.1"><span style="font-size:8px;letter-spacing:.05em">PAGO</span><span>${timeAgo(lead.criadoEm,lead.comissaoDataPagamento?new Date(lead.comissaoDataPagamento).getTime():null)}</span></span>`:`<span class="card-badge" style="background:${col.color}1a;color:${col.color}">${timeAgo(lead.criadoEm)}</span>`}
+        ${badgeHtml}
       </div>
       <div class="card-info">
         ${lead.clienteNome?`<div class="card-row"><span class="card-row-icon">👤</span><span class="card-row-text">${escHtml(lead.clienteNome)}</span></div>`:''}
         ${lead.leadWhatsapp?`<div class="card-row"><span class="card-row-icon">📱</span><span class="card-row-text">${escHtml(lead.leadWhatsapp)}</span></div>`:''}
-        ${lead.comentarios?`<div class="card-row"><span class="card-row-icon">💬</span><span class="card-row-text" style="opacity:.65;font-style:italic">${escHtml(lead.comentarios.substring(0,50))}${lead.comentarios.length>50?'…':''}</span></div>`:''}
+        ${lead.comentarios?`<div class="card-row"><span class="card-row-icon">${alerta?'⏰':'💬'}</span><span class="card-row-text" style="opacity:${alerta?'.9':'.65'};font-style:italic">${comentarioDestacado(lead,alerta)}</span></div>`:''}
       </div>
       <div class="card-footer">
         <span class="card-date">${date}</span>
@@ -4645,18 +4749,22 @@ function buildColumnPopupContent(colId){
     cardsHtml=leads.map(l=>{
       const date=fmtDate(l.dataConvite||l.criadoEm);
       const isPago=l.comissaoStatus==='pago';
+      const a=statusAgendamento(l);
+      const bordaAlerta=a?(a.tipo==='atrasado'?'rgba(239,68,68,.7)':'rgba(245,158,11,.7)'):'';
+      const fundoAlerta=a?(a.tipo==='atrasado'?'rgba(239,68,68,.14)':'rgba(245,158,11,.14)'):'';
       const wrapStyle=isPago?'position:relative;overflow:hidden;opacity:1':'';
       const contentStyle=isPago?'opacity:0.35;filter:blur(0.4px)':'';
       const stampHtml=isPago?'<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:22px;font-weight:900;letter-spacing:0.08em;color:#16a34a;border:3px solid #16a34a;border-radius:8px;padding:4px 14px;opacity:0.7;pointer-events:none;z-index:2;text-shadow:1px 1px 0 rgba(255,255,255,0.3)">PAGO</div>':'';
-      return `<div onclick="openLead('${l.id}')" style="padding:10px 12px;margin-bottom:6px;border-radius:8px;background:var(--bg-surface);border:1px solid var(--border);cursor:pointer;transition:all 0.15s;${wrapStyle}" onmouseover="this.style.borderColor='${col.color}'" onmouseout="this.style.borderColor='var(--border)'">
+      return `<div onclick="openLead('${l.id}')" style="padding:10px 12px;margin-bottom:6px;border-radius:8px;background:${fundoAlerta||'var(--bg-surface)'};border:1px solid ${bordaAlerta||'var(--border)'};cursor:pointer;transition:all 0.15s;${wrapStyle}" onmouseover="this.style.borderColor='${col.color}'" onmouseout="this.style.borderColor='${bordaAlerta||'var(--border)'}'">
         ${stampHtml}
         <div style="${contentStyle}">
-          <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
             <span style="font-size:13px;font-weight:700;color:var(--text-primary)">${escHtml(l.leadNome||'Lead sem nome')}</span>
-            <span style="font-size:10px;color:var(--text-muted)">${date}</span>
+            <span style="display:flex;align-items:center;gap:5px;flex-shrink:0">${a?badgeAgendamento(a):''}<span style="font-size:10px;color:var(--text-muted)">${date}</span></span>
           </div>
           ${l.clienteNome?`<div style="font-size:11px;color:var(--text-secondary);margin-top:3px">👤 ${escHtml(l.clienteNome)}</div>`:''}
           ${l.leadWhatsapp?`<div style="font-size:11px;color:var(--text-secondary);margin-top:2px">📱 ${escHtml(l.leadWhatsapp)}</div>`:''}
+          ${a&&l.comentarios?`<div style="font-size:11px;color:${a.tipo==='atrasado'?'#fca5a5':'#fcd34d'};margin-top:3px">⏰ ${escHtml(l.comentarios.substring(0,60))}${l.comentarios.length>60?'…':''}</div>`:''}
         </div>
       </div>`;
     }).join('');
