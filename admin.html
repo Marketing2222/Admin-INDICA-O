@@ -3286,6 +3286,7 @@ function render(){
           ${nAtrasado?`<span class="col-count" title="Agendamentos atrasados" style="background:rgba(239,68,68,.18);color:#fca5a5">⚠️ ${nAtrasado}</span>`:''}
           ${nHoje?`<span class="col-count" title="Vencem hoje" style="background:rgba(245,158,11,.18);color:#fcd34d">⏰ ${nHoje}</span>`:''}
           ${col.id==='pendentes'?`<button class="col-expand-btn col-export-btn" onclick="copiarPendentesWhatsApp()" title="Copiar Pendentes para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button><button class="col-expand-btn col-export-btn" onclick="openImportColabModal()" title="Importar retorno da Bruna (preencher colaboradores e mover para Em atendimento)" style="color:#f59e0b;border-color:rgba(245,158,11,0.35)">↩️</button>`:''}
+          ${col.id==='nao-resp'?`<button class="col-expand-btn col-export-btn" onclick="copiarNaoResponderamWhatsApp()" title="Copiar Lead que ñ respondeu para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button>`:''}
           <button class="col-expand-btn" onclick="openColumnPopup('${col.id}')" title="Expandir coluna">↗</button>
         </div>
         <div class="cards-container" data-col-id="${col.id}">${cardsHtml}</div>
@@ -3700,9 +3701,9 @@ function renderTimeline(hist){
   }).join('');
 }
 
-// ===== LISTA DE PENDENTES (mesma ordem usada na cópia) =====
-function getPendentesParaCopia(){
-  let leads = state.leads.filter(l => l.columnId === 'pendentes' || l.etapa === 'pendentes');
+// ===== LISTA DE LEADS DE UMA COLUNA PARA CÓPIA (mesma ordem usada na cópia) =====
+function getLeadsParaCopia(colId){
+  let leads = state.leads.filter(l => l.columnId === colId || l.etapa === colId);
   if(calDateStart && calDateEnd) leads = leads.filter(l=>{
     const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
     if(!raw) return false;
@@ -3711,15 +3712,16 @@ function getPendentesParaCopia(){
   leads.sort((a, b) => (b.criadoEm || b.dataConvite || '').localeCompare(a.criadoEm || a.dataConvite || ''));
   return leads;
 }
+function getPendentesParaCopia(){ return getLeadsParaCopia('pendentes'); }
 
-// ===== COPIAR PENDENTES PARA WHATSAPP =====
-function copiarPendentesWhatsApp(){
+// ===== COPIAR LISTA DE UMA COLUNA PARA WHATSAPP =====
+function copiarColunaWhatsApp(colId, titulo){
   const colaboradores = getColaboradores();
-  const pendentesCol = state.columns.find(c => c.id === 'pendentes');
-  if(!pendentesCol){ toast('Coluna Pendentes não encontrada','error'); return; }
-  const leads = getPendentesParaCopia();
-  if(leads.length === 0){ toast('Nenhum lead na coluna Pendentes','info'); return; }
-  var lines = ['*📋 PENDENTES (' + leads.length + ')*', ''];
+  const col = state.columns.find(c => c.id === colId);
+  if(!col){ toast('Coluna não encontrada','error'); return; }
+  const leads = getLeadsParaCopia(colId);
+  if(leads.length === 0){ toast('Nenhum lead na coluna '+(titulo||col.name),'info'); return; }
+  var lines = ['*📋 ' + (titulo || col.name.toUpperCase()) + ' (' + leads.length + ')*', ''];
   leads.forEach(function(l, i){
     var colab = colaboradores.length ? colaboradores[i % colaboradores.length] : '—';
     lines.push('*' + (i + 1) + '.* CLIENTE: ' + (l.clienteNome || '—'));
@@ -3741,6 +3743,8 @@ function copiarPendentesWhatsApp(){
     toast('Copiado! Cole no WhatsApp', 'success');
   });
 }
+function copiarPendentesWhatsApp(){ copiarColunaWhatsApp('pendentes','PENDENTES'); }
+function copiarNaoResponderamWhatsApp(){ copiarColunaWhatsApp('nao-resp','LEAD QUE Ñ RESPONDEU'); }
 
 // ===== IMPORTAR RETORNO DA BRUNA (PENDENTES -> EM ATENDIMENTO) =====
 let impColabRows = [];       // [{ lead, nome, sel }]
