@@ -979,15 +979,32 @@
     }
     #btn-comissoes:hover { background: rgba(16,185,129,0.22); color: #fff; }
     .comissoes-modal { max-width: 1100px; width: 95vw; }
-    .comissoes-filters { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
-    .comissoes-filters .form-group { margin-bottom: 0; }
-    .comissoes-filters .form-label { font-size: 10px; margin-bottom: 4px; }
+    .comissoes-filters { display: flex; gap: 7px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+    .comissoes-filters .form-group { margin-bottom: 0; min-width: 0; }
+    .comissoes-filters .form-label {
+      font-size: 9.5px; margin-bottom: 4px; letter-spacing: .04em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .comissoes-filters input, .comissoes-filters select {
-      padding: 7px 10px; border-radius: var(--radius-sm);
+      padding: 7px 8px; border-radius: var(--radius-sm);
       background: var(--bg-elevated); border: 1px solid var(--border-light);
-      color: var(--text-primary); font-size: 12px;
+      color: var(--text-primary); font-size: 12px; min-width: 0;
     }
     .comissoes-filters input:focus, .comissoes-filters select:focus { outline: none; border-color: var(--accent-blue); }
+    .comissoes-apply {
+      width: 34px; height: 34px; flex: 0 0 34px; border-radius: 8px; border: none;
+      background: var(--accent-blue); color: #fff; font-size: 16px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: filter .2s;
+    }
+    .comissoes-apply:hover { filter: brightness(1.15); }
+    .comissoes-header-btn {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      color: #10b981; font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all .2s;
+    }
+    .comissoes-header-btn:hover { background: rgba(16,185,129,.14); border-color: rgba(16,185,129,.5); }
     .comissoes-table-wrap { overflow-x: auto; max-height: 55vh; overflow-y: auto; }
     .comissoes-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .comissoes-table th {
@@ -2124,24 +2141,27 @@
   <div class="modal-box comissoes-modal">
     <div class="modal-header">
       <h2 class="modal-title">💲 Comissões</h2>
-      <button class="modal-close" onclick="closeModal('modal-comissoes')">✕</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="comissoes-header-btn" onclick="exportarComissoesCSV()" title="Exportar planilha (respeita os filtros aplicados)">📥</button>
+        <button class="modal-close" onclick="closeModal('modal-comissoes')">✕</button>
+      </div>
     </div>
     <div class="modal-body" style="padding:20px">
 
       <div class="comissoes-filters">
-        <div class="form-group" style="flex:2;min-width:200px">
-          <label class="form-label">Busque pelo nome do cliente ou lead</label>
+        <div class="form-group" style="flex:1.6;min-width:140px">
+          <label class="form-label">Cliente ou lead</label>
           <input type="text" id="comissoes-search" placeholder="Buscar..." oninput="renderComissoes()" style="width:100%">
         </div>
-        <div class="form-group" style="flex:1.2;min-width:180px">
-          <label class="form-label">Data da indicação</label>
-          <input type="text" id="comissoes-data-convite" placeholder="dd/mm/aaaa — dd/mm/aaaa" style="width:100%;cursor:pointer">
+        <div class="form-group" style="flex:1.1;min-width:140px">
+          <label class="form-label">Data indicação</label>
+          <input type="text" id="comissoes-data-convite" placeholder="dd/mm — dd/mm" style="width:100%;cursor:pointer">
         </div>
-        <div class="form-group" style="flex:1.2;min-width:180px">
-          <label class="form-label">Data do pagamento</label>
-          <input type="text" id="comissoes-data-pagamento" placeholder="dd/mm/aaaa — dd/mm/aaaa" style="width:100%;cursor:pointer">
+        <div class="form-group" style="flex:1.1;min-width:140px">
+          <label class="form-label">Data pagamento</label>
+          <input type="text" id="comissoes-data-pagamento" placeholder="dd/mm — dd/mm" style="width:100%;cursor:pointer">
         </div>
-        <div class="form-group" style="flex:0.6;min-width:110px">
+        <div class="form-group" style="flex:0.6;min-width:90px">
           <label class="form-label">Status</label>
           <select id="comissoes-status-filter" style="width:100%" onchange="renderComissoes()">
             <option value="">Todos</option>
@@ -2149,8 +2169,17 @@
             <option value="pendente">Pendente</option>
           </select>
         </div>
-        <button class="btn btn-primary" onclick="renderComissoes()" style="height:34px;align-self:flex-end">Aplicar filtros</button>
-        <button class="btn btn-ghost" onclick="exportarComissoesCSV()" style="height:34px;align-self:flex-end;padding:6px 10px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:#10b981;border-radius:6px" title="Exportar CSV">📥</button>
+        <div class="form-group" style="flex:0.7;min-width:95px">
+          <label class="form-label">Forma</label>
+          <select id="comissoes-forma-filter" style="width:100%" onchange="renderComissoes()" title="Filtrar por forma de recebimento">
+            <option value="">Todas</option>
+            <option value="pix">PIX</option>
+            <option value="desconto">Desconto</option>
+            <option value="outros">Outros</option>
+            <option value="sem">Sem forma</option>
+          </select>
+        </div>
+        <button class="comissoes-apply" onclick="renderComissoes()" title="Aplicar filtros">✓</button>
       </div>
 
       <div class="comissoes-total" id="comissoes-total">Total de comissões = 0</div>
@@ -5046,6 +5075,13 @@ function parseDateToISO(s){
   if(/^\d{2}\/\d{2}\/\d{4}/.test(s)){ const p=s.split('/'); return p[2]+'-'+p[1]+'-'+p[0]; }
   const d=new Date(s); return isNaN(d)?'':d.toISOString().slice(0,10);
 }
+function filtrarFormaComissao(leads, forma){
+  if(!forma) return leads;
+  return leads.filter(l=>{
+    const f=String(l.comissaoFormaPagamento||'').toLowerCase().trim();
+    return forma==='sem' ? f==='' : f===forma;
+  });
+}
 function renderComissoes(){
   const ganhoId=getGanhoColumnId();
   const ganhoLeads=state.leads.filter(l=>l.columnId===ganhoId);
@@ -5078,6 +5114,7 @@ function renderComissoes(){
   if(statusFilter){
     filtered=filtered.filter(l=>(l.comissaoStatus||'pendente')===statusFilter);
   }
+  filtered=filtrarFormaComissao(filtered, document.getElementById('comissoes-forma-filter')?.value||'');
   filtered.sort((a,b)=>(b.dataConvite||b.criadoEm||'').localeCompare(a.dataConvite||a.criadoEm||''));
   document.getElementById('comissoes-total').innerHTML='Total de comissões = <strong>'+filtered.length+'</strong>';
   const tbody=document.getElementById('comissoes-tbody');
@@ -5131,6 +5168,7 @@ function exportarComissoesCSV(){
     filtered=filtered.filter(l=>{const r=parseDateToISO(l.comissaoDataPagamento||'');if(!r)return false;return r>=start.toISOString().slice(0,10)&&r<=end.toISOString().slice(0,10);});
   }
   if(statusFilter) filtered=filtered.filter(l=>(l.comissaoStatus||'pendente')===statusFilter);
+  filtered=filtrarFormaComissao(filtered, document.getElementById('comissoes-forma-filter')?.value||'');
   const rows=[];
   rows.push(['CLIENTE','LEAD','DATA DA INDICAÇÃO','DATA DO PAGAMENTO','O CLIENTE RECEBE','STATUS','VALOR']);
   filtered.forEach(l=>{
