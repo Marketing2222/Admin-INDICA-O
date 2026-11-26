@@ -4796,20 +4796,25 @@ function buildColumnPopupContent(colId){
       const wrapStyle=isPago?'position:relative;overflow:hidden;opacity:1':'';
       const contentStyle=isPago?'opacity:0.35;filter:blur(0.4px)':'';
       const stampHtml=isPago?'<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:22px;font-weight:900;letter-spacing:0.08em;color:#16a34a;border:3px solid #16a34a;border-radius:8px;padding:4px 14px;opacity:0.7;pointer-events:none;z-index:2;text-shadow:1px 1px 0 rgba(255,255,255,0.3)">PAGO</div>':'';
-      return `<div onclick="openLead('${l.id}')" style="padding:10px 12px;margin-bottom:6px;border-radius:8px;background:${fundoAlerta||'var(--bg-surface)'};border:1px solid ${bordaAlerta||'var(--border)'};cursor:pointer;transition:all 0.15s;${wrapStyle}" onmouseover="this.style.borderColor='${col.color}'" onmouseout="this.style.borderColor='${bordaAlerta||'var(--border)'}'">
+      const marcado=popupSelSet(colId).has(l.id);
+      return `<div onclick="openLead('${l.id}')" style="padding:9px 11px;margin-bottom:6px;border-radius:8px;background:${fundoAlerta||'var(--bg-surface)'};border:1px solid ${bordaAlerta||'var(--border)'};cursor:pointer;transition:all 0.15s;${wrapStyle}" onmouseover="this.style.borderColor='${col.color}'" onmouseout="this.style.borderColor='${bordaAlerta||'var(--border)'}'">
         ${stampHtml}
-        <div style="${contentStyle}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-            <span style="font-size:13px;font-weight:700;color:var(--text-primary)">${escHtml(l.leadNome||'Lead sem nome')}</span>
-            <span style="display:flex;align-items:center;gap:5px;flex-shrink:0">${a?badgeAgendamento(a):''}<span style="font-size:10px;color:var(--text-muted)">${date}</span></span>
+        <div style="display:flex;gap:8px;align-items:flex-start;${contentStyle}">
+          <input type="checkbox" ${marcado?'checked':''} onclick="event.stopPropagation();popupToggleSel('${colId}','${l.id}',this.checked)" title="Selecionar para mover" style="margin-top:3px;width:15px;height:15px;accent-color:#3b82f6;cursor:pointer;flex-shrink:0">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <span style="font-size:13px;font-weight:700;color:var(--text-primary)">${escHtml(l.leadNome||'Lead sem nome')}</span>
+              <span style="display:flex;align-items:center;gap:5px;flex-shrink:0">${a?badgeAgendamento(a):''}<span style="font-size:10px;color:var(--text-muted)">${date}</span></span>
+            </div>
+            ${l.clienteNome?`<div style="font-size:11px;color:var(--text-secondary);margin-top:3px">👤 ${escHtml(l.clienteNome)}</div>`:''}
+            ${l.leadWhatsapp?`<div style="font-size:11px;color:var(--text-secondary);margin-top:2px">📱 ${escHtml(l.leadWhatsapp)}</div>`:''}
+            ${a&&l.comentarios?`<div style="font-size:11px;color:${a.tipo==='atrasado'?'#fca5a5':'#fcd34d'};margin-top:3px">⏰ ${escHtml(l.comentarios.substring(0,60))}${l.comentarios.length>60?'…':''}</div>`:''}
           </div>
-          ${l.clienteNome?`<div style="font-size:11px;color:var(--text-secondary);margin-top:3px">👤 ${escHtml(l.clienteNome)}</div>`:''}
-          ${l.leadWhatsapp?`<div style="font-size:11px;color:var(--text-secondary);margin-top:2px">📱 ${escHtml(l.leadWhatsapp)}</div>`:''}
-          ${a&&l.comentarios?`<div style="font-size:11px;color:${a.tipo==='atrasado'?'#fca5a5':'#fcd34d'};margin-top:3px">⏰ ${escHtml(l.comentarios.substring(0,60))}${l.comentarios.length>60?'…':''}</div>`:''}
         </div>
       </div>`;
     }).join('');
   }
+  popupVisible[colId]=leads.map(l=>l.id);
   return {col,countLabel,cardsHtml,bgMixed};
 }
 
@@ -4820,6 +4825,7 @@ function refreshColumnPopup(popup,content){
   if(title) title.textContent=col.name+' '+countLabel;
   const body=popup.querySelector('.col-popup-body');
   if(body){ body.innerHTML=cardsHtml; body.style.background=bgMixed; }
+  popupUpdateFooter(col.id);
 }
 
 function refreshOpenColumnPopups(){
@@ -4866,22 +4872,111 @@ function openColumnPopup(colId){
       <button onclick="closeColumnPopup('${colId}')" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-secondary);width:24px;height:24px;border-radius:6px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center">✕</button>
     </div>
     <div class="col-popup-body" style="flex:1;overflow-y:auto;padding:10px 12px;background:${bgMixed}">${cardsHtml}</div>
+    <div class="col-popup-footer" style="padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg-surface);border-top:1px solid var(--border)">
+      <label title="Marcar todos da coluna" style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--text-secondary);cursor:pointer;user-select:none">
+        <input type="checkbox" id="col-popup-all-${colId}" onchange="popupSetAll('${colId}',this.checked)" style="accent-color:#3b82f6;cursor:pointer;width:14px;height:14px">
+        Todos
+      </label>
+      <span id="col-popup-count-${colId}" style="font-size:11px;color:var(--text-muted);white-space:nowrap">0 selecionado</span>
+      <span style="flex:1"></span>
+      <select id="col-popup-target-${colId}" style="flex:1;min-width:120px;padding:6px 8px;border-radius:7px;background:var(--bg-elevated);border:1px solid var(--border-light);color:var(--text-primary);font-size:11px">
+        <option value="">Mover para…</option>
+        ${(state.columns||[]).filter(c=>c.id!==colId).sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>`<option value="${c.id}">${escHtml(c.name)}</option>`).join('')}
+      </select>
+      <button id="col-popup-move-${colId}" onclick="moverLeadsPopup('${colId}')" disabled style="padding:7px 12px;border-radius:7px;border:none;background:var(--accent-blue);color:#fff;font-size:11px;font-weight:700;cursor:pointer;opacity:.5;white-space:nowrap">🚀 Mover</button>
+    </div>
     <div class="col-popup-resize"></div>`;
 
   document.body.appendChild(popup);
   columnPopups[colId]=popup;
   initColumnPopupDrag(popup);
   initColumnPopupResize(popup);
+  popupUpdateFooter(colId);
 }
 
 function closeColumnPopup(colId){
   const popup=document.getElementById('col-popup-'+colId);
   if(popup) popup.remove();
   delete columnPopups[colId];
+  delete popupSel[colId];
+  delete popupVisible[colId];
 }
 
 let columnPopups={};
 let columnPopupZIndex=500;
+let popupSel={};      // colId -> Set de ids de leads marcados no popup
+let popupVisible={};  // colId -> ids visíveis (respeita filtros) usados pelo "Todos"
+
+function popupSelSet(colId){ if(!popupSel[colId]) popupSel[colId]=new Set(); return popupSel[colId]; }
+
+function popupToggleSel(colId,leadId,checked){
+  const s=popupSelSet(colId);
+  if(checked) s.add(leadId); else s.delete(leadId);
+  popupUpdateFooter(colId);
+}
+
+function popupSetAll(colId,val){
+  const s=popupSelSet(colId);
+  s.clear();
+  if(val) (popupVisible[colId]||[]).forEach(id=>s.add(id));
+  const popup=document.getElementById('col-popup-'+colId);
+  if(popup){ const c=buildColumnPopupContent(colId); if(c) refreshColumnPopup(popup,c); }
+  popupUpdateFooter(colId);
+}
+
+function popupUpdateFooter(colId){
+  const cnt=document.getElementById('col-popup-count-'+colId);
+  const all=document.getElementById('col-popup-all-'+colId);
+  const btn=document.getElementById('col-popup-move-'+colId);
+  if(!cnt||!btn) return;
+  const n=popupSelSet(colId).size;
+  const vis=(popupVisible[colId]||[]).length;
+  cnt.textContent=n+' de '+vis+' selecionado'+(n===1?'':'s');
+  if(all) all.checked = vis>0 && n>=vis;
+  btn.disabled = n===0;
+  btn.style.opacity = n===0 ? .5 : 1;
+  btn.textContent = n===0 ? '🚀 Mover' : '🚀 Mover '+n;
+}
+
+// Move os leads marcados (ou todos, se nenhum marcado) para a coluna escolhida
+async function moverLeadsPopup(colId){
+  const selEl=document.getElementById('col-popup-target-'+colId);
+  const alvoId=selEl?selEl.value:'';
+  if(!alvoId){ toast('Escolha a coluna de destino','info'); return; }
+  if(alvoId===colId){ toast('O lead já está nessa coluna','info'); return; }
+  const alvoNome=getCol(alvoId)?.name||alvoId;
+  const vis=(popupVisible[colId]||[]).map(getLead).filter(Boolean);
+  let lista=vis.filter(l=>popupSelSet(colId).has(l.id));
+  let usandoTodos=false;
+  if(!lista.length){
+    if(!vis.length){ toast('Nenhum lead nesta coluna','info'); return; }
+    if(!confirm('Nenhum lead marcado: mover TODOS os '+vis.length+' desta coluna para "'+alvoNome+'"?')) return;
+    lista=vis; usandoTodos=true;
+  }
+  const btn=document.getElementById('col-popup-move-'+colId);
+  if(btn){ btn.disabled=true; btn.textContent='⏳ Movendo...'; }
+  const ganhoId=getGanhoColumnId();
+  let ok=0, falhas=0;
+  // Serializado: o servidor grava arquivo por requisição (paralelo poderia corromper)
+  for(const l of lista){
+    if(!l || l.columnId!==colId) continue;
+    const oldCol=l.columnId;
+    if(l.columnId===ganhoId && alvoId!==ganhoId){
+      l.comissaoStatus='';l.comissaoFormaPagamento='';l.comissaoValor='';
+      l.comissaoDataPagamento='';l.comissaoObs='';l.comissaoComprovante='';
+    }
+    addHistory(l,'Movido via seleção no popup',oldCol,alvoId);
+    l.columnId=alvoId; l.etapa=alvoId;
+    try { await api('PUT', `/api/leads/${l.id}`, toSnake(l)); ok++; }
+    catch(ex){ falhas++; l.columnId=oldCol; l.etapa=oldCol; if(l.historico&&l.historico.length) l.historico.shift(); }
+  }
+  popupSel[colId]=new Set();
+  if(btn){ btn.disabled=false; }
+  render();
+  if(falhas) toast(`${ok} movidos, ${falhas} falharam. Tente novamente.`, 'error', 5000);
+  else if(ok===0) toast('Nada movido','info',3000);
+  else toast(`${ok} lead${ok>1?'s':''} movido${ok>1?'s':''} para "${alvoNome}"${usandoTodos?' (todos)':''}`, 'success', 4500);
+}
 
 function initColumnPopupDrag(popup){
   const header=popup.querySelector('.col-popup-header');
