@@ -1747,7 +1747,7 @@
 <div class="modal-overlay" id="modal-import-colab" style="z-index:15000">
   <div class="modal-box" style="max-width:660px">
     <div class="modal-header">
-      <h2 class="modal-title">↩️ Importar Retorno &middot; Pendentes → Em atendimento</h2>
+      <h2 class="modal-title" id="imp-colab-title">↩️ Importar Retorno &middot; Pendentes → Em atendimento</h2>
       <button class="modal-close" onclick="closeModal('modal-import-colab')">✕</button>
     </div>
     <div class="modal-body">
@@ -3286,7 +3286,7 @@ function render(){
           ${nAtrasado?`<span class="col-count" title="Agendamentos atrasados" style="background:rgba(239,68,68,.18);color:#fca5a5">⚠️ ${nAtrasado}</span>`:''}
           ${nHoje?`<span class="col-count" title="Vencem hoje" style="background:rgba(245,158,11,.18);color:#fcd34d">⏰ ${nHoje}</span>`:''}
           ${col.id==='pendentes'?`<button class="col-expand-btn col-export-btn" onclick="copiarPendentesWhatsApp()" title="Copiar Pendentes para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button><button class="col-expand-btn col-export-btn" onclick="openImportColabModal()" title="Importar retorno da Bruna (preencher colaboradores e mover para Em atendimento)" style="color:#f59e0b;border-color:rgba(245,158,11,0.35)">↩️</button>`:''}
-          ${col.id==='nao-resp'?`<button class="col-expand-btn col-export-btn" onclick="copiarNaoResponderamWhatsApp()" title="Copiar Lead que ñ respondeu para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button>`:''}
+          ${col.id==='nao-resp'?`<button class="col-expand-btn col-export-btn" onclick="copiarNaoResponderamWhatsApp()" title="Copiar Lead que ñ respondeu para WhatsApp" style="color:#10b981;border-color:rgba(16,185,129,0.3)">📋</button><button class="col-expand-btn col-export-btn" onclick="openImportColabModal('nao-resp')" title="Importar retorno da Bruna (marcar quem vai para Em atendimento)" style="color:#f59e0b;border-color:rgba(245,158,11,0.35)">↩️</button>`:''}
           <button class="col-expand-btn" onclick="openColumnPopup('${col.id}')" title="Expandir coluna">↗</button>
         </div>
         <div class="cards-container" data-col-id="${col.id}">${cardsHtml}</div>
@@ -3746,14 +3746,22 @@ function copiarColunaWhatsApp(colId, titulo){
 function copiarPendentesWhatsApp(){ copiarColunaWhatsApp('pendentes','PENDENTES'); }
 function copiarNaoResponderamWhatsApp(){ copiarColunaWhatsApp('nao-resp','LEAD QUE Ñ RESPONDEU'); }
 
-// ===== IMPORTAR RETORNO DA BRUNA (PENDENTES -> EM ATENDIMENTO) =====
+// ===== IMPORTAR RETORNO DA BRUNA (coluna de origem -> EM ATENDIMENTO) =====
 let impColabRows = [];       // [{ lead, nome, sel }]
 let impColabParsedCount = 0; // quantos itens a lista colada trouxe
 let impColabRunning = false;
+let impColabSourceCol = 'pendentes'; // coluna de origem: 'pendentes' ou 'nao-resp'
 
-function openImportColabModal(){
-  const leads = getPendentesParaCopia();
-  if(!leads.length){ toast('Nenhum lead na coluna Pendentes','info'); return; }
+function impColabSourceName(){
+  return getCol(impColabSourceCol)?.name || (impColabSourceCol==='nao-resp'?'Lead que não respondeu':'Pendentes');
+}
+
+function openImportColabModal(colId){
+  impColabSourceCol = colId || 'pendentes';
+  const leads = getLeadsParaCopia(impColabSourceCol);
+  if(!leads.length){ toast('Nenhum lead na coluna '+impColabSourceName(),'info'); return; }
+  const title = document.getElementById('imp-colab-title');
+  if(title) title.innerHTML = '↩️ Importar Retorno &middot; '+escHtml(impColabSourceName())+' → Em atendimento';
   impColabRows = [];
   impColabParsedCount = 0;
   const ta = document.getElementById('imp-colab-text');
@@ -3830,8 +3838,8 @@ function impColabParse(){
     return;
   }
   err.style.display = 'none';
-  const leads = getPendentesParaCopia();
-  if(!leads.length){ toast('Nenhum lead na coluna Pendentes','info'); return; }
+  const leads = getLeadsParaCopia(impColabSourceCol);
+  if(!leads.length){ toast('Nenhum lead na coluna '+impColabSourceName(),'info'); return; }
   impColabParsedCount = res.count;
   impColabRows = leads.map((l,i)=>{
     const nome = res.map[i+1] || '';
@@ -3850,7 +3858,7 @@ function renderImpColabList(){
   let html = '';
   if(impColabParsedCount && impColabParsedCount !== total){
     html += `<div style="font-size:11px;font-weight:600;color:#fbbf24;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:8px 10px;margin-bottom:6px">
-      ⚠️ A lista colada tem <strong>${impColabParsedCount}</strong> ${impColabParsedCount>1?'itens':'item'}, mas há <strong>${total}</strong> pendente${total>1?'s':''}. Confera a ordem antes de mover.</div>`;
+      ⚠️ A lista colada tem <strong>${impColabParsedCount}</strong> ${impColabParsedCount>1?'itens':'item'}, mas há <strong>${total}</strong> lead${total>1?'s':''} na coluna. Confera a ordem antes de mover.</div>`;
   }
   if(semNome){
     html += `<div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px">🟨 ${semNome} lead${semNome>1?'s':''} sem colaborador (linha destacada) — preencha ou deixe desmarcado${semNome>1?'s':''}.</div>`;
@@ -3923,7 +3931,7 @@ async function impColabApply(){
   // Serializado: o servidor grava arquivo por requisição (paralelo poderia corromper)
   for(const r of sel){
     const l = r.lead;
-    if(!l || (l.columnId!=='pendentes' && l.etapa!=='pendentes')){ pulados++; continue; }
+    if(!l || (l.columnId!==impColabSourceCol && l.etapa!==impColabSourceCol)){ pulados++; continue; }
     const nome = r.nome.trim();
     const comentario = 'Em atendimento com ' + nome;
     const oldCol = l.columnId || l.etapa;
@@ -3949,7 +3957,7 @@ async function impColabApply(){
   render();
 
   if(falhas) toast(`${ok} movidos, ${falhas} falharam. Tente novamente.`, 'error', 5000);
-  else if(ok===0) toast('Nada movido' + (pulados? ` (${pulados} já não estavam em Pendentes)` : ''), 'info', 4000);
+  else if(ok===0) toast('Nada movido' + (pulados? ` (${pulados} já não estavam em ${impColabSourceName()})` : ''), 'info', 4000);
   else {
     let msg = `${ok} lead${ok>1?'s':''} movido${ok>1?'s':''} para "${alvoNome}"`;
     if(pulados) msg += ` (${pulados} ignorado${pulados>1?'s':''})`;
