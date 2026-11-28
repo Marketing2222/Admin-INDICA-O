@@ -2515,21 +2515,52 @@
     </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Título da Tela de Sucesso</label>
-      <input type="text" id="iqp-success-title" class="form-control" placeholder="Ex: Indicação Realizada!">
+      <input type="text" id="iqp-success-title" class="form-control" placeholder="Ex: Indicação Realizada!" oninput="updateIqpPreview()">
     </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Mensagem de Sucesso (após envio)</label>
-      <textarea id="iqp-success-msg" class="form-control" style="min-height:50px" placeholder="Mensagem informativa..."></textarea>
+      <textarea id="iqp-success-msg" class="form-control" style="min-height:50px" placeholder="Mensagem informativa..." oninput="updateIqpPreview()"></textarea>
     </div>
-    <div style="display:flex;gap:8px;margin-bottom:12px">
-      <div class="form-group" style="margin-bottom:0;flex:1">
-        <label class="form-label">Link WhatsApp (botão sucesso)</label>
-        <input type="text" id="iqp-whatsapp" class="form-control" placeholder="https://wa.me/5511999999999">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Tamanho do texto (px)</label>
+        <input type="number" id="iqp-success-font" class="form-control" min="10" max="32" value="16" oninput="updateIqpPreview()">
       </div>
-      <div class="form-group" style="margin-bottom:0;flex:1">
-        <label class="form-label">Link Instagram (botão sucesso)</label>
-        <input type="text" id="iqp-instagram" class="form-control" placeholder="https://instagram.com/seuperfil">
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Alinhamento do texto</label>
+        <select id="iqp-success-align" class="form-control" onchange="updateIqpPreview()">
+          <option value="center">Centralizado</option>
+          <option value="justify">Justificado</option>
+        </select>
       </div>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label class="form-label">Ícone da Tela de Sucesso (imagem pequena)</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div id="iqp-sicon-preview" style="width:36px;height:36px;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;overflow:hidden">🎉</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn btn-ghost" onclick="document.getElementById('iqp-sicon-file').click()" style="font-size:12px;padding:7px 12px">📤 Upload</button>
+          <input type="file" id="iqp-sicon-file" accept="image/*" style="display:none" onchange="handleIqpSuccessIconUpload(this)">
+          <button class="btn btn-danger" onclick="removeIqpSuccessIcon()" style="font-size:11px;padding:6px 10px;display:none" id="iqp-sicon-remove-btn">🗑</button>
+        </div>
+      </div>
+    </div>
+    <div style="border:1px solid var(--border);border-radius:10px;background:var(--bg-elevated);padding:14px;margin-bottom:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">👀 Prévia em tempo real</div>
+      <div style="text-align:center;border-radius:8px;background:#0f172a;padding:16px;border:1px solid var(--border-light)">
+        <div id="iqp-preview-icon" style="font-size:40px;line-height:1;margin-bottom:10px">🎉</div>
+        <div id="iqp-preview-title" style="font-size:16px;font-weight:700;color:#f8fafc;margin-bottom:12px">Indicação Realizada!</div>
+        <div id="iqp-preview-msg" style="font-size:16px;line-height:1.5;color:#cbd5e1;background:rgba(255,255,255,.03);padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.05);text-align:center;margin-bottom:14px">Compartilhe o link com a pessoa que você indicou — ao clicar, ela abre o WhatsApp com a mensagem pronta para a MUNDONET!</div>
+        <span style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:12px;background:#25D366;color:#fff;font-weight:700;font-size:14px">
+          <svg viewBox="0 0 24 24" fill="#fff" width="18" height="18"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          🔗 COMPARTILHAR LINK DA INDICAÇÃO
+        </span>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label class="form-label">Número da Central — WhatsApp do botão</label>
+      <input type="text" id="iqp-whatsapp" class="form-control" placeholder="Ex: 11999999999 ou https://wa.me/5511999999999">
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Quem indicar abre conversa com esse número e a mensagem da indicação já vem preenchida.</div>
     </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Rodapé da Página</label>
@@ -6159,8 +6190,9 @@ function openPanelIndiquePage(){
   document.getElementById('iqp-subtitle').value=prefs.pageIndiqueSubtitle||prefs.page_indique_subtitle||'';
   document.getElementById('iqp-success-title').value=prefs.pageIndiqueSuccessTitle||prefs.page_indique_success_title||'';
   document.getElementById('iqp-success-msg').value=prefs.pageIndiqueSuccessMessage||prefs.page_indique_success_message||'';
+  document.getElementById('iqp-success-font').value=prefs.pageIndiqueSuccessFontSize||prefs.page_indique_success_font_size||16;
+  document.getElementById('iqp-success-align').value=prefs.pageIndiqueSuccessAlign||prefs.page_indique_success_align||'center';
   document.getElementById('iqp-whatsapp').value=prefs.pageIndiqueWhatsapp||prefs.page_indique_whatsapp||'';
-  document.getElementById('iqp-instagram').value=prefs.pageIndiqueInstagram||prefs.page_indique_instagram||'';
   document.getElementById('iqp-footer').value=prefs.pageIndiqueFooter||prefs.page_indique_footer||'';
   document.getElementById('iqp-see-text').value=prefs.pageIndiqueSeeText||prefs.page_indique_see_text||'Ver minhas indicações';
   document.getElementById('iqp-see-color').value=prefs.pageIndiqueSeeColor||prefs.page_indique_see_color||'#3b82f6';
@@ -6188,6 +6220,12 @@ function openPanelIndiquePage(){
   const iqpFavRm=document.getElementById('iqp-favicon-remove-btn');
   if(iqpFav){ iqpFavPrev.innerHTML='<img src="'+iqpFav+'" style="width:100%;height:100%;object-fit:cover">'; iqpFavRm.style.display='inline-block'; }
   else { iqpFavPrev.textContent='🌐'; iqpFavRm.style.display='none'; }
+  const iqpSIcon=prefs.pageIndiqueSuccessIcon||prefs.page_indique_success_icon||'';
+  const iqpSIconPrev=document.getElementById('iqp-sicon-preview');
+  const iqpSIconRm=document.getElementById('iqp-sicon-remove-btn');
+  if(iqpSIcon){ iqpSIconPrev.innerHTML='<img src="'+iqpSIcon+'" style="width:100%;height:100%;object-fit:cover">'; iqpSIconRm.style.display='inline-block'; }
+  else { iqpSIconPrev.textContent='🎉'; iqpSIconRm.style.display='none'; }
+  updateIqpPreview();
   document.getElementById('panel-indique-page').classList.add('open');
 }
 function closePanelIndiquePage(){ document.getElementById('panel-indique-page').classList.remove('open'); }
@@ -6197,8 +6235,11 @@ async function saveIndiquePage(){
   state.prefs.pageIndiqueSubtitle=document.getElementById('iqp-subtitle').value.trim();
   state.prefs.pageIndiqueSuccessTitle=document.getElementById('iqp-success-title').value.trim();
   state.prefs.pageIndiqueSuccessMessage=document.getElementById('iqp-success-msg').value.trim();
+  state.prefs.pageIndiqueSuccessFontSize=parseInt(document.getElementById('iqp-success-font').value,10)||16;
+  state.prefs.pageIndiqueSuccessAlign=document.getElementById('iqp-success-align').value==='justify'?'justify':'center';
   state.prefs.pageIndiqueWhatsapp=document.getElementById('iqp-whatsapp').value.trim();
-  state.prefs.pageIndiqueInstagram=document.getElementById('iqp-instagram').value.trim();
+  delete state.prefs.pageIndiqueInstagram;
+  delete state.prefs.page_indique_instagram;
   state.prefs.pageIndiqueFooter=document.getElementById('iqp-footer').value.trim();
   state.prefs.pageIndiqueSeeText=document.getElementById('iqp-see-text').value.trim();
   state.prefs.pageIndiqueSeeColor=document.getElementById('iqp-see-color').value;
@@ -6288,6 +6329,42 @@ function applyIndiqueBtnIcon(){
   const icon=prefs.pageIndiqueIcon||'';
   if(icon) iconSpan.innerHTML='<img src="'+icon+'" style="width:14px;height:14px;object-fit:contain;vertical-align:middle">';
   else iconSpan.textContent='🌐';
+}
+function handleIqpSuccessIconUpload(input){
+  const file=input.files[0]; if(!file) return;
+  if(file.size>300*1024){ toast('Imagem muito grande — use uma pequena (máx. 300KB)','error'); input.value=''; return; }
+  const reader=new FileReader();
+  reader.onload=e=>{
+    state.prefs=state.prefs||{};
+    state.prefs.pageIndiqueSuccessIcon=e.target.result;
+    document.getElementById('iqp-sicon-preview').innerHTML='<img src="'+e.target.result+'" style="width:100%;height:100%;object-fit:cover">';
+    document.getElementById('iqp-sicon-remove-btn').style.display='inline-block';
+    updateIqpPreview();
+  };
+  reader.readAsDataURL(file);
+}
+function removeIqpSuccessIcon(){
+  state.prefs=state.prefs||{}; delete state.prefs.pageIndiqueSuccessIcon;
+  document.getElementById('iqp-sicon-preview').textContent='🎉';
+  document.getElementById('iqp-sicon-remove-btn').style.display='none';
+  updateIqpPreview();
+}
+// Prévia em tempo real da tela de sucesso dentro do painel
+function updateIqpPreview(){
+  const t=document.getElementById('iqp-success-title');
+  const m=document.getElementById('iqp-success-msg');
+  const f=document.getElementById('iqp-success-font');
+  const a=document.getElementById('iqp-success-align');
+  if(!t||!m||!f||!a) return;
+  const pt=document.getElementById('iqp-preview-title');
+  const pm=document.getElementById('iqp-preview-msg');
+  const pi=document.getElementById('iqp-preview-icon');
+  pt.textContent=t.value.trim()||'Indicação Realizada!';
+  pm.textContent=m.value.trim()||'Compartilhe o link com a pessoa que você indicou — ao clicar, ela abre o WhatsApp com a mensagem pronta para a MUNDONET!';
+  pm.style.fontSize=(parseInt(f.value,10)||16)+'px';
+  pm.style.textAlign=(a.value==='justify')?'justify':'center';
+  const icon=(state.prefs||{}).pageIndiqueSuccessIcon||'';
+  pi.innerHTML=icon?'<img src="'+icon+'" style="width:48px;height:48px;object-fit:contain">':'🎉';
 }
 
 // ===== ADMIN CAMPANHA (painel lateral) =====
