@@ -880,12 +880,19 @@
       return ddd >= 11 && ddd <= 99 && d.charAt(2) === '9';
     }
 
-    // Extrai o número da central (com DDI 55) de "11999999999", "5511999999999" ou "https://wa.me/..."
+    // Extrai e VALIDA o número da central de "11999999999", "5511999999999" ou "https://wa.me/...".
+    // Só aceita DDD + 9 + número (11 dígitos); número com sobra/junk vira '' e o link não é gerado.
     function extractWaNumber(raw) {
-      const d = String(raw || '').replace(/\D/g, '');
+      let d = String(raw || '').replace(/\D/g, '');
       if (!d) return '';
-      const semDdi = (d.substring(0, 2) === '55' && d.length >= 12) ? d.slice(2) : d;
-      return '55' + semDdi;
+      if (d.substring(0, 2) === '55') {
+        if (d.length <= 11) return ''; // 55 no início sem número completo → inválido
+        d = d.slice(2);
+      }
+      if (d.length !== 11) return '';
+      const ddd = parseInt(d.substring(0, 2), 10);
+      if (ddd < 11 || ddd > 99 || d.charAt(2) !== '9') return '';
+      return '55' + d;
     }
 
     function showToast(msg) {
@@ -904,7 +911,7 @@
     async function compartilharLinkIndicacao() {
       const link = waShareLink;
       if (!link) {
-        showToast('🔗 Link indisponível — refaça a indicação.');
+        showToast('🔗 Link indisponível — contate a MUNDONET.');
         return;
       }
       if (navigator.share) {
@@ -1553,7 +1560,7 @@
           '. Gostaria de contratar a MUNDONET.';
         waShareLink = centralWaNumber
           ? 'https://wa.me/' + centralWaNumber + '?text=' + encodeURIComponent(msgWa)
-          : (waPrefUrl || '');
+          : '';
 
         setTimeout(() => {
           const focusTarget = document.getElementById('btn-whatsapp') || document.getElementById('success-screen');

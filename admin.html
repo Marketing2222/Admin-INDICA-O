@@ -2559,8 +2559,9 @@
     </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Número da Central — WhatsApp do botão</label>
-      <input type="text" id="iqp-whatsapp" class="form-control" placeholder="Ex: 11999999999 ou https://wa.me/5511999999999">
-      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Quem indicar abre conversa com esse número e a mensagem da indicação já vem preenchida.</div>
+      <input type="text" id="iqp-whatsapp" class="form-control" placeholder="Ex: (98) 98304-2003" oninput="updateIqpWhatsappMsg()">
+      <div id="iqp-whatsapp-msg" style="font-size:11px;margin-top:4px;font-weight:600"></div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Só o número: DDD + 9 + número (11 dígitos). Quem indica compartilha o link — quem foi indicado é quem clica e manda a mensagem.</div>
     </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Rodapé da Página</label>
@@ -6226,6 +6227,7 @@ function openPanelIndiquePage(){
   if(iqpSIcon){ iqpSIconPrev.innerHTML='<img src="'+iqpSIcon+'" style="width:100%;height:100%;object-fit:cover">'; iqpSIconRm.style.display='inline-block'; }
   else { iqpSIconPrev.textContent='🎉'; iqpSIconRm.style.display='none'; }
   updateIqpPreview();
+  updateIqpWhatsappMsg();
   document.getElementById('panel-indique-page').classList.add('open');
 }
 function closePanelIndiquePage(){ document.getElementById('panel-indique-page').classList.remove('open'); }
@@ -6237,7 +6239,19 @@ async function saveIndiquePage(){
   state.prefs.pageIndiqueSuccessMessage=document.getElementById('iqp-success-msg').value.trim();
   state.prefs.pageIndiqueSuccessFontSize=parseInt(document.getElementById('iqp-success-font').value,10)||16;
   state.prefs.pageIndiqueSuccessAlign=document.getElementById('iqp-success-align').value==='justify'?'justify':'center';
-  state.prefs.pageIndiqueWhatsapp=document.getElementById('iqp-whatsapp').value.trim();
+  const waCentral=document.getElementById('iqp-whatsapp').value.trim();
+  if(waCentral){
+    let wd=waCentral.replace(/\D/g,'');
+    if(wd.substring(0,2)==='55' && wd.length>11) wd=wd.slice(2);
+    const wddd=parseInt(wd.substring(0,2),10);
+    if(!(wd.length===11 && wddd>=11 && wddd<=99 && wd.charAt(2)==='9')){
+      toast('Número da Central inválido: use DDD + 9 + número (11 dígitos), ex.: (98) 98304-2003','error',6000);
+      document.getElementById('iqp-whatsapp').focus();
+      updateIqpWhatsappMsg();
+      return;
+    }
+  }
+  state.prefs.pageIndiqueWhatsapp=waCentral;
   delete state.prefs.pageIndiqueInstagram;
   delete state.prefs.page_indique_instagram;
   state.prefs.pageIndiqueFooter=document.getElementById('iqp-footer').value.trim();
@@ -6365,6 +6379,26 @@ function updateIqpPreview(){
   pm.style.textAlign=(a.value==='justify')?'justify':'center';
   const icon=(state.prefs||{}).pageIndiqueSuccessIcon||'';
   pi.innerHTML=icon?'<img src="'+icon+'" style="width:48px;height:48px;object-fit:contain">':'🎉';
+}
+// Valida em tempo real o número da central e mostra o link que será gerado
+function updateIqpWhatsappMsg(){
+  const el=document.getElementById('iqp-whatsapp');
+  const msg=document.getElementById('iqp-whatsapp-msg');
+  if(!el||!msg) return;
+  const raw=el.value.trim();
+  if(!raw){ msg.style.color='var(--text-muted)'; msg.textContent='⚠️ Sem número: o botão de compartilhar não vai funcionar.'; return; }
+  const digitos=raw.replace(/\D/g,'');
+  let d=digitos;
+  if(d.substring(0,2)==='55' && d.length>11) d=d.slice(2);
+  const ddd=parseInt(d.substring(0,2),10);
+  const ok=d.length===11 && ddd>=11 && ddd<=99 && d.charAt(2)==='9';
+  if(ok){
+    msg.style.color='#34d399';
+    msg.textContent='✅ https://wa.me/55'+d;
+  } else {
+    msg.style.color='#f87171';
+    msg.textContent='⚠️ Número inválido ('+digitos.length+' dígitos) — use DDD + 9 + número = 11 dígitos, ex.: (98) 98304-2003.';
+  }
 }
 
 // ===== ADMIN CAMPANHA (painel lateral) =====
