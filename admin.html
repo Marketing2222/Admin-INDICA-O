@@ -2559,9 +2559,9 @@
     </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Número da Central — WhatsApp do botão</label>
-      <input type="text" id="iqp-whatsapp" class="form-control" placeholder="Ex: (98) 98304-2003" oninput="updateIqpWhatsappMsg()">
+      <input type="text" id="iqp-whatsapp" class="form-control" placeholder="Ex: (98) 98304-2003 ou cole o link do WhatsApp" oninput="updateIqpWhatsappMsg()">
       <div id="iqp-whatsapp-msg" style="font-size:11px;margin-top:4px;font-weight:600"></div>
-      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Só o número: DDD + 9 + número (11 dígitos). Quem indica compartilha o link — quem foi indicado é quem clica e manda a mensagem.</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Número (DDD + 9 + número = 11 dígitos) ou link do WhatsApp (wa.me / api.whatsapp.com). Quem indica compartilha o link — quem foi indicado é quem clica e manda a mensagem.</div>
     </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Rodapé da Página</label>
@@ -6241,11 +6241,9 @@ async function saveIndiquePage(){
   state.prefs.pageIndiqueSuccessAlign=document.getElementById('iqp-success-align').value==='justify'?'justify':'center';
   const waCentral=document.getElementById('iqp-whatsapp').value.trim();
   if(waCentral){
-    let wd=waCentral.replace(/\D/g,'');
-    if(wd.substring(0,2)==='55' && wd.length>11) wd=wd.slice(2);
-    const wddd=parseInt(wd.substring(0,2),10);
-    if(!(wd.length===11 && wddd>=11 && wddd<=99 && wd.charAt(2)==='9')){
-      toast('Número da Central inválido: use DDD + 9 + número (11 dígitos), ex.: (98) 98304-2003','error',6000);
+    // Aceita número puro ou link do WhatsApp (wa.me / api.whatsapp.com?phone=...)
+    if(!centralValida(extraiDdCentral(waCentral))){
+      toast('Número da Central inválido: use DDD + 9 + número (11 dígitos), ex.: (98) 98304-2003 — ou cole o link do WhatsApp','error',7000);
       document.getElementById('iqp-whatsapp').focus();
       updateIqpWhatsappMsg();
       return;
@@ -6346,14 +6344,41 @@ function applyIndiqueBtnIcon(){
 }
 function handleIqpSuccessIconUpload(input){
   const file=input.files[0]; if(!file) return;
-  if(file.size>300*1024){ toast('Imagem muito grande — use uma pequena (máx. 300KB)','error'); input.value=''; return; }
-  const reader=new FileReader();
-  reader.onload=e=>{
+  if(!/^image\//.test(file.type)){ toast('Escolha um arquivo de imagem (PNG, JPG...)','error'); input.value=''; return; }
+  // Aplica o ícone direto (com feedback), garantindo preview + toast mesmo se algo falhar depois
+  function aplica(dataUrl){
     state.prefs=state.prefs||{};
-    state.prefs.pageIndiqueSuccessIcon=e.target.result;
-    document.getElementById('iqp-sicon-preview').innerHTML='<img src="'+e.target.result+'" style="width:100%;height:100%;object-fit:cover">';
+    state.prefs.pageIndiqueSuccessIcon=dataUrl;
+    document.getElementById('iqp-sicon-preview').innerHTML='<img src="'+dataUrl+'" style="width:100%;height:100%;object-fit:cover">';
     document.getElementById('iqp-sicon-remove-btn').style.display='inline-block';
     updateIqpPreview();
+    toast('✅ Ícone atualizado — clique em 💾 Salvar para aplicar','success',4000);
+  }
+  const reader=new FileReader();
+  reader.onerror=function(){ toast('Não consegui ler a imagem — tente outra','error'); input.value=''; };
+  reader.onload=function(e){
+    const original=e.target.result;
+    const img=new Image();
+    img.onerror=function(){ toast('Não consegui abrir essa imagem — tente outra (PNG/JPG)','error'); input.value=''; };
+    img.onload=function(){
+      try{
+        // Redimensiona para no máx. 128px (fica leve e nunca estoura o limite do servidor)
+        const max=128;
+        let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+        if(!w||!h){ aplica(original); return; }
+        const esc=Math.min(1,max/Math.max(w,h));
+        w=Math.max(1,Math.round(w*esc)); h=Math.max(1,Math.round(h*esc));
+        const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+        const cx=cv.getContext('2d');
+        const transparent=/^image\/(png|webp|gif)/.test(file.type);
+        if(!transparent){ cx.fillStyle='#ffffff'; cx.fillRect(0,0,w,h); } // JPEG não tem transparência
+        cx.drawImage(img,0,0,w,h);
+        let out=null;
+        try{ out=cv.toDataURL(transparent?'image/png':'image/jpeg',0.85); }catch(err){}
+        aplica((out && out.length>64) ? out : original);
+      }catch(err){ aplica(original); }
+    };
+    img.src=original;
   };
   reader.readAsDataURL(file);
 }
@@ -6380,6 +6405,21 @@ function updateIqpPreview(){
   const icon=(state.prefs||{}).pageIndiqueSuccessIcon||'';
   pi.innerHTML=icon?'<img src="'+icon+'" style="width:48px;height:48px;object-fit:contain">':'🎉';
 }
+// Extrai só os dígitos do número: aceita número puro, wa.me/55... ou link
+// api.whatsapp.com/send?phone=...&text=... (o texto do link é ignorado)
+function extraiDdCentral(raw){
+  let s=String(raw||'').trim();
+  const mp=s.match(/[?&]phone=([^&#]+)/i);
+  if(mp){ try{ s=decodeURIComponent(mp[1]); }catch(e){ s=mp[1]; } }
+  else { const mw=s.match(/wa\.me\/(\d+)/i); if(mw) s=mw[1]; }
+  let d=s.replace(/\D/g,'');
+  if(d.substring(0,2)==='55' && d.length>11) d=d.slice(2);
+  return d;
+}
+function centralValida(d){
+  const ddd=parseInt(d.substring(0,2),10);
+  return d.length===11 && ddd>=11 && ddd<=99 && d.charAt(2)==='9';
+}
 // Valida em tempo real o número da central e mostra o link que será gerado
 function updateIqpWhatsappMsg(){
   const el=document.getElementById('iqp-whatsapp');
@@ -6387,17 +6427,13 @@ function updateIqpWhatsappMsg(){
   if(!el||!msg) return;
   const raw=el.value.trim();
   if(!raw){ msg.style.color='var(--text-muted)'; msg.textContent='⚠️ Sem número: o botão de compartilhar não vai funcionar.'; return; }
-  const digitos=raw.replace(/\D/g,'');
-  let d=digitos;
-  if(d.substring(0,2)==='55' && d.length>11) d=d.slice(2);
-  const ddd=parseInt(d.substring(0,2),10);
-  const ok=d.length===11 && ddd>=11 && ddd<=99 && d.charAt(2)==='9';
-  if(ok){
+  const d=extraiDdCentral(raw);
+  if(centralValida(d)){
     msg.style.color='#34d399';
     msg.textContent='✅ https://wa.me/55'+d;
   } else {
     msg.style.color='#f87171';
-    msg.textContent='⚠️ Número inválido ('+digitos.length+' dígitos) — use DDD + 9 + número = 11 dígitos, ex.: (98) 98304-2003.';
+    msg.textContent='⚠️ Não achei número válido ('+d.length+' dígitos) — use DDD + 9 + número = 11 dígitos, ex.: (98) 98304-2003, ou cole o link do WhatsApp.';
   }
 }
 

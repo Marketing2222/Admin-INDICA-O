@@ -880,10 +880,14 @@
       return ddd >= 11 && ddd <= 99 && d.charAt(2) === '9';
     }
 
-    // Extrai e VALIDA o número da central de "11999999999", "5511999999999" ou "https://wa.me/...".
-    // Só aceita DDD + 9 + número (11 dígitos); número com sobra/junk vira '' e o link não é gerado.
+    // Extrai e VALIDA o número da central. Aceita número puro, wa.me/55... ou
+    // api.whatsapp.com/send?phone=...&text=... (só o phone interessa, o texto é ignorado).
     function extractWaNumber(raw) {
-      let d = String(raw || '').replace(/\D/g, '');
+      let s = String(raw || '').trim();
+      const mp = s.match(/[?&]phone=([^&#]+)/i);
+      if (mp) { try { s = decodeURIComponent(mp[1]); } catch (e) { s = mp[1]; } }
+      else { const mw = s.match(/wa\.me\/(\d+)/i); if (mw) s = mw[1]; }
+      let d = s.replace(/\D/g, '');
       if (!d) return '';
       if (d.substring(0, 2) === '55') {
         if (d.length <= 11) return ''; // 55 no início sem número completo → inválido
