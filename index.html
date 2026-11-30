@@ -720,7 +720,7 @@
           <!-- Client: CPF Field (only for client tab) -->
           <div class="form-group" id="cpf-group">
             <label for="indicator-cpf">Seu CPF ou CNPJ</label>
-            <input type="text" id="indicator-cpf" class="form-control" placeholder="CPF OU CNPJ" oninput="maskCPF(this);onCPFChange()" maxlength="18">
+            <input type="text" id="indicator-cpf" class="form-control" placeholder="CPF OU CNPJ" oninput="maskCPF(this);onCPFChange()" maxlength="18" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
           </div>
 
           <!-- Non-Client: WhatsApp Field (only for non-client tab) -->
@@ -770,7 +770,7 @@
                 <div class="pix-dropdown-item" data-type="aleatoria" onclick="selectPixType('aleatoria')">CHAVE ALEATÓRIA</div>
               </div>
             </div>
-            <input type="text" id="indicator-pix" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPixByType(this);checkPixField()" onblur="checkPixField(true)" disabled>
+            <input type="text" id="indicator-pix" class="form-control" placeholder="(XX) XXXXX-XXXX" oninput="maskPixByType(this);checkPixField()" onblur="checkPixField(true)" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" disabled>
             <div class="field-msg" id="indicator-pix-msg"></div>
           </div>
 
