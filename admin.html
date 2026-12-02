@@ -2561,7 +2561,7 @@
       <label class="form-label">Número da Central — WhatsApp do botão</label>
       <input type="text" id="iqp-whatsapp" class="form-control" placeholder="Ex: (98) 98304-2003 ou cole o link do WhatsApp" oninput="updateIqpWhatsappMsg()">
       <div id="iqp-whatsapp-msg" style="font-size:11px;margin-top:4px;font-weight:600"></div>
-      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Número (DDD + 9 + número = 11 dígitos) ou link do WhatsApp (wa.me / api.whatsapp.com). Quem indica compartilha o link — quem foi indicado é quem clica e manda a mensagem.</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Celular: DDD + 9 + número (11 dígitos). Fixo: DDD + número (10 dígitos). Também aceita o link do WhatsApp (wa.me / api.whatsapp.com). Quem indica compartilha o link — quem foi indicado é quem clica e manda a mensagem.</div>
     </div>
     <div class="form-group" style="margin-bottom:12px">
       <label class="form-label">Rodapé da Página</label>
@@ -6243,7 +6243,7 @@ async function saveIndiquePage(){
   if(waCentral){
     // Aceita número puro ou link do WhatsApp (wa.me / api.whatsapp.com?phone=...)
     if(!centralValida(extraiDdCentral(waCentral))){
-      toast('Número da Central inválido: use DDD + 9 + número (11 dígitos), ex.: (98) 98304-2003 — ou cole o link do WhatsApp','error',7000);
+      toast('Número da Central inválido: use celular DDD+9+número (11 dígitos) ou fixo DDD+número (10 dígitos), ex.: (98) 93042-0030 ou (98) 3042-0030 — ou cole o link do WhatsApp','error',7000);
       document.getElementById('iqp-whatsapp').focus();
       updateIqpWhatsappMsg();
       return;
@@ -6418,7 +6418,10 @@ function extraiDdCentral(raw){
 }
 function centralValida(d){
   const ddd=parseInt(d.substring(0,2),10);
-  return d.length===11 && ddd>=11 && ddd<=99 && d.charAt(2)==='9';
+  if(!(ddd>=11 && ddd<=99)) return false;
+  if(d.length===11) return d.charAt(2)==='9';                 // celular: DDD + 9 + 8
+  if(d.length===10){ const p=d.charAt(2); return p>='2' && p<='5'; } // fixo: DDD + 8 dígitos
+  return false;
 }
 // Valida em tempo real o número da central e mostra o link que será gerado
 function updateIqpWhatsappMsg(){
@@ -6433,7 +6436,7 @@ function updateIqpWhatsappMsg(){
     msg.textContent='✅ https://wa.me/55'+d;
   } else {
     msg.style.color='#f87171';
-    msg.textContent='⚠️ Não achei número válido ('+d.length+' dígitos) — use DDD + 9 + número = 11 dígitos, ex.: (98) 98304-2003, ou cole o link do WhatsApp.';
+    msg.textContent='⚠️ Não achei número válido ('+d.length+' dígitos) — use celular DDD+9+número (11 dígitos) ou fixo DDD+número (10 dígitos), ex.: (98) 93042-0030 ou (98) 3042-0030, ou cole o link do WhatsApp.';
   }
 }
 

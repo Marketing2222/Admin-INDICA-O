@@ -889,14 +889,12 @@
       else { const mw = s.match(/wa\.me\/(\d+)/i); if (mw) s = mw[1]; }
       let d = s.replace(/\D/g, '');
       if (!d) return '';
-      if (d.substring(0, 2) === '55') {
-        if (d.length <= 11) return ''; // 55 no início sem número completo → inválido
-        d = d.slice(2);
-      }
-      if (d.length !== 11) return '';
+      if (d.substring(0, 2) === '55' && d.length >= 12) d = d.slice(2); // remove DDI 55
       const ddd = parseInt(d.substring(0, 2), 10);
-      if (ddd < 11 || ddd > 99 || d.charAt(2) !== '9') return '';
-      return '55' + d;
+      if (ddd < 11 || ddd > 99) return '';
+      if (d.length === 11 && d.charAt(2) === '9') return '55' + d;               // celular: DDD + 9 + 8
+      if (d.length === 10 && d.charAt(2) >= '2' && d.charAt(2) <= '5') return '55' + d; // fixo: DDD + 8
+      return '';
     }
 
     function showToast(msg) {
