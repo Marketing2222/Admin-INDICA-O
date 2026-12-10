@@ -1563,7 +1563,10 @@
   <div class="modal-box" style="max-width:680px">
     <div class="modal-header" style="display: flex; align-items: center; justify-content: space-between;">
       <h2 class="modal-title">Configurações do lead</h2>
-      <div style="flex: 1; text-align: right; margin-right: 15px;">
+      <div style="flex: 1; text-align: right; margin-right: 15px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
+        <label id="lead-mes-atual-label" title="Marcar: a indicação aparece no MÊS ATUAL do quadro (sem alterar a data da indicação). Desmarcar: volta para o mês da indicação." style="display: inline-flex; align-items: center; gap: 5px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 700; color: var(--text-secondary); cursor: pointer; user-select: none; white-space: nowrap;">
+          <input type="checkbox" id="lead-mes-atual" style="accent-color: #3b82f6; cursor: pointer; width: 14px; height: 14px; margin: 0;">📅 Mês atual
+        </label>
         <input type="datetime-local" id="lead-data" style="background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-size: 12px; padding: 5px 8px; outline: none; cursor: pointer; font-weight: 600;">
       </div>
       <button class="modal-close" onclick="closeModal('modal-lead')">✕</button>
@@ -3097,6 +3100,12 @@ function toSnake(o) {
   for (const [k, v] of Object.entries(o)) r[k.replace(/([A-Z])/g, '_$1').toLowerCase()] = (typeof v === 'object' && v !== null) ? toSnake(v) : v;
   return r;
 }
+// Data EFETIVA usada nos filtros de mês/período: lead marcado "📅 Mês atual"
+// conta como HOJE em qualquer filtro, sem alterar a data real da indicação.
+function dataEficazLead(l){
+  if(l && (l.mesAtual || l.mes_atual)) return fmtDateISO(new Date());
+  return parseDateToISO(l.dataConvite || l.criadoEm || '');
+}
 function getUserName() { return currentUser?.nome || currentUser?.display_name || currentUser?.user || currentUser?.username || 'Sistema'; }
 function normalizeUsers(arr){ return arr.map(u=>({ id:u.id, username:u.username||u.user, display_name:u.display_name||u.nome, user:u.username||u.user, nome:u.display_name||u.nome })); }
 async function checkSession() {
@@ -3262,7 +3271,7 @@ function render(){
     if(filterCliente) leads=leads.filter(l=>(l.clienteNome||'').toLowerCase().includes(filterCliente));
     if(filterLead) leads=leads.filter(l=>(l.leadNome||'').toLowerCase().includes(filterLead));
     if(calDateStart && calDateEnd) leads=leads.filter(l=>{
-      const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+      const raw=dataEficazLead(l);
       if(!raw) return false;
       return raw>=calDateStart && raw<=calDateEnd;
     });
@@ -3619,10 +3628,11 @@ function openLead(id){
       document.getElementById('lead-data').value=local;
     } else { document.getElementById('lead-data').value=''; }
   } else { document.getElementById('lead-data').value=''; }
+  document.getElementById('lead-mes-atual').checked=!!(lead.mesAtual||lead.mes_atual);
   populateEtapa(lead.etapa||lead.columnId);
   renderTimeline(lead.historico||[]);
   const editable=isAdminMode;
-  ['lead-cliente','lead-numero-cliente','lead-pix','lead-nome','lead-whatsapp','lead-comentarios','lead-data','lead-etapa'].forEach(i=>{
+  ['lead-cliente','lead-numero-cliente','lead-pix','lead-nome','lead-whatsapp','lead-comentarios','lead-data','lead-etapa','lead-mes-atual'].forEach(i=>{
     const el=document.getElementById(i);
     editable?el.removeAttribute('disabled'):el.setAttribute('disabled','');
   });
@@ -3641,6 +3651,7 @@ function openAddLeadInCol(colId){
   document.getElementById('lead-data').value=nowLocal;
   document.getElementById('lead-data').removeAttribute('disabled');
   document.getElementById('lead-etapa').removeAttribute('disabled');
+  document.getElementById('lead-mes-atual').checked=false;
   populateEtapa(colId);
   renderTimeline([]);
   document.getElementById('btn-save-lead').style.display='';
@@ -3682,6 +3693,7 @@ async function saveLead(){
       lead.leadWhatsapp=document.getElementById('lead-whatsapp').value.trim();
       lead.comentarios=comment;
       lead.dataConvite=document.getElementById('lead-data').value||lead.dataConvite;
+      lead.mesAtual=document.getElementById('lead-mes-atual').checked;
       lead.etapa=etapa;
       if(oldEtapa!==etapa){
         const ganhoId=getGanhoColumnId();
@@ -3697,7 +3709,7 @@ async function saveLead(){
     } else {
       const nowDate=new Date();
       const mesRef=nowDate.getFullYear()+'-'+String(nowDate.getMonth()+1).padStart(2,'0');
-      const nl={id:uuid(),columnId:etapa,etapa,clienteNome:document.getElementById('lead-cliente').value.trim().toUpperCase(),clienteNumero:document.getElementById('lead-numero-cliente').value.trim(),clientePix:document.getElementById('lead-pix').value.trim(),leadNome:nome.toUpperCase(),leadWhatsapp:document.getElementById('lead-whatsapp').value.trim(),comentarios:comment,dataConvite:document.getElementById('lead-data').value||now(),mesReferencia:mesRef,historico:[],criadoEm:now()};
+      const nl={id:uuid(),columnId:etapa,etapa,clienteNome:document.getElementById('lead-cliente').value.trim().toUpperCase(),clienteNumero:document.getElementById('lead-numero-cliente').value.trim(),clientePix:document.getElementById('lead-pix').value.trim(),leadNome:nome.toUpperCase(),leadWhatsapp:document.getElementById('lead-whatsapp').value.trim(),comentarios:comment,dataConvite:document.getElementById('lead-data').value||now(),mesReferencia:mesRef,historico:[],criadoEm:now(),mesAtual:document.getElementById('lead-mes-atual').checked};
       addHistory(nl,'Lead criado',null,etapa);
       const resp=await api('POST','/api/leads',toSnake(nl));
       nl.id=resp.id;
@@ -3737,7 +3749,7 @@ function renderTimeline(hist){
 function getLeadsParaCopia(colId){
   let leads = state.leads.filter(l => l.columnId === colId || l.etapa === colId);
   if(calDateStart && calDateEnd) leads = leads.filter(l=>{
-    const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+    const raw=dataEficazLead(l);
     if(!raw) return false;
     return raw>=calDateStart && raw<=calDateEnd;
   });
@@ -4780,14 +4792,14 @@ function renderDashboard(){
   let monthLeads=leads;
   if(calDateStart && calDateEnd){
     monthLeads=leads.filter(l=>{
-      const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+      const raw=dataEficazLead(l);
       if(!raw) return false;
       return raw>=calDateStart && raw<=calDateEnd;
     });
   } else {
     const now=new Date();
     const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-    monthLeads=leads.filter(l=>(l.mesReferencia||'').startsWith(ym));
+    monthLeads=leads.filter(l=>(l.mesAtual||l.mes_atual)||(l.mesReferencia||'').startsWith(ym));
   }
   const ganho=monthLeads.filter(l=>l.columnId===ganhoId);
   const perda=monthLeads.filter(l=>l.columnId===perdaId);
@@ -4834,7 +4846,7 @@ function buildColumnPopupContent(colId){
 
   let leads=state.leads.filter(l=>l.columnId===colId);
   if(calDateStart && calDateEnd) leads=leads.filter(l=>{
-    const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+    const raw=dataEficazLead(l);
     if(!raw) return false;
     return raw>=calDateStart && raw<=calDateEnd;
   });
@@ -5167,14 +5179,14 @@ function renderDashboardRanking(){
   let monthLeads=(state.leads||[]).filter(l=>l.columnId===ganhoId);
   if(calDateStart && calDateEnd){
     monthLeads=monthLeads.filter(l=>{
-      const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+      const raw=dataEficazLead(l);
       if(!raw) return false;
       return raw>=calDateStart && raw<=calDateEnd;
     });
   } else {
     const now=new Date();
     const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-    monthLeads=monthLeads.filter(l=>(l.mesReferencia||'').startsWith(ym));
+    monthLeads=monthLeads.filter(l=>(l.mesAtual||l.mes_atual)||(l.mesReferencia||'').startsWith(ym));
   }
 
   const counts={};
@@ -5267,7 +5279,7 @@ function renderComissoes(){
   if(selConv.length===2){
     const start=selConv[0]; const end=selConv[1];
     filtered=filtered.filter(l=>{
-      const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+      const raw=dataEficazLead(l);
       if(!raw) return false;
       return raw>=start.toISOString().slice(0,10)&&raw<=end.toISOString().slice(0,10);
     });
@@ -5330,7 +5342,7 @@ function exportarComissoesCSV(){
   if(search) filtered=filtered.filter(l=>(l.clienteNome||'').toLowerCase().includes(search)||(l.leadNome||'').toLowerCase().includes(search));
   if(selConv.length===2){
     const start=selConv[0],end=selConv[1];
-    filtered=filtered.filter(l=>{const r=parseDateToISO(l.dataConvite||l.criadoEm||'');if(!r)return false;return r>=start.toISOString().slice(0,10)&&r<=end.toISOString().slice(0,10);});
+    filtered=filtered.filter(l=>{const r=dataEficazLead(l);if(!r)return false;return r>=start.toISOString().slice(0,10)&&r<=end.toISOString().slice(0,10);});
   }
   if(selPag.length===2){
     const start=selPag[0],end=selPag[1];
@@ -7020,7 +7032,7 @@ async function runSorteioCheck(){
   const up=s=>String(s||'').trim().toUpperCase();
   const campPeriodOk=l=>{
     if(!isoInicio&&!isoFim) return true;
-    const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+    const raw=dataEficazLead(l);
     if(!raw) return false;
     if(isoInicio&&isoFim) return raw>=isoInicio&&raw<=isoFim;
     if(isoInicio) return raw>=isoInicio;
@@ -7028,7 +7040,7 @@ async function runSorteioCheck(){
   };
   const quadPeriodOk=l=>{
     if(!(calDateStart&&calDateEnd)) return true;
-    const raw=parseDateToISO(l.dataConvite||l.criadoEm||'');
+    const raw=dataEficazLead(l);
     if(!raw) return false;
     return raw>=calDateStart&&raw<=calDateEnd;
   };
