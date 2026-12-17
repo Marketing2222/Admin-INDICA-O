@@ -444,6 +444,8 @@
     }
     .lead-card.alerta-atrasado:hover { border-color: rgba(239,68,68,.95); }
     .lead-card.alerta-hoje:hover { border-color: rgba(245,158,11,.95); }
+    .lead-card.lembrete { border-color: rgba(245,158,11,.65); box-shadow: 0 0 0 1px rgba(245,158,11,.3), 0 0 10px rgba(245,158,11,.15); }
+    .lead-card.lembrete:hover { border-color: rgba(245,158,11,.95); }
     .lead-card.alerta .card-top,
     .lead-card.alerta .card-info,
     .lead-card.alerta .card-footer { position: relative; z-index: 1; }
@@ -1452,6 +1454,9 @@
       </div>
     </div>
     <div class="filter-group">
+      <button id="btn-filtro-lembrete" onclick="toggleFiltroLembrete()" title="Filtrar apenas os leads marcados com 🔔 Lembrete (falar com o cliente em janeiro)" style="padding:6px 10px;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">🔔</button>
+    </div>
+    <div class="filter-group">
       <input type="text" id="header-date-range" placeholder="dd/mm/aaaa — dd/mm/aaaa" style="padding:6px 10px;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;width:190px;text-align:center" title="Filtrar por período" readonly>
     </div>
     <button id="btn-clients-panel" onclick="openClientsPanel()" title="Clientes IXC">📋</button>
@@ -1566,6 +1571,9 @@
       <div style="flex: 1; text-align: right; margin-right: 15px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
         <label id="lead-mes-atual-label" title="Marcar: a indicação aparece no MÊS ATUAL do quadro (sem alterar a data da indicação). Desmarcar: volta para o mês da indicação." style="display: inline-flex; align-items: center; gap: 5px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 700; color: var(--text-secondary); cursor: pointer; user-select: none; white-space: nowrap;">
           <input type="checkbox" id="lead-mes-atual" style="accent-color: #3b82f6; cursor: pointer; width: 14px; height: 14px; margin: 0;">📅 Mês atual
+        </label>
+        <label id="lead-alerta-label" title="Lembrete: marca o lead com 🔔 para você lembrar de falar com este cliente em janeiro. O selo aparece no card e no filtro 🔔 da barra." style="display: inline-flex; align-items: center; gap: 5px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4); border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 700; color: #fbbf24; cursor: pointer; user-select: none; white-space: nowrap;">
+          <input type="checkbox" id="lead-alerta-janeiro" style="accent-color: #f59e0b; cursor: pointer; width: 14px; height: 14px; margin: 0;">🔔 Lembrete jan
         </label>
         <input type="datetime-local" id="lead-data" style="background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-size: 12px; padding: 5px 8px; outline: none; cursor: pointer; font-weight: 600;">
       </div>
@@ -3275,6 +3283,7 @@ function render(){
       if(!raw) return false;
       return raw>=calDateStart && raw<=calDateEnd;
     });
+    if(filtroLembrete) leads=leads.filter(temLembrete);
     const totalSemFiltroPag = leads.length;
     leads = aplicarFiltroPagGanho(col.id, leads);
     tot+=leads.length;
@@ -3339,6 +3348,7 @@ function render(){
 
   document.body.classList.toggle('admin-mode',isAdminMode);
   populateFilterClientes();
+  atualizaBotaoLembrete();
   if(document.getElementById('dashboard-panel').classList.contains('open')) renderDashboard();
   refreshOpenColumnPopups();
   setTimeout(()=>{ initKanbanDrag(); updatePadding(); }, 10);
@@ -3347,18 +3357,21 @@ function render(){
 function renderCard(lead,col){
   const date = fmtDate(lead.dataConvite||lead.criadoEm);
   const alerta = statusAgendamento(lead);
+  const lembrete = temLembrete(lead);
   const badgeHtml = lead.comissaoStatus==='pago'
     ? `<span class="card-badge" style="background:rgba(16,185,129,0.15);color:#34d399;display:flex;flex-direction:column;line-height:1.1"><span style="font-size:8px;letter-spacing:.05em">PAGO</span><span>${timeAgo(lead.criadoEm,lead.comissaoDataPagamento?new Date(lead.comissaoDataPagamento).getTime():null)}</span></span>`
     : (alerta ? badgeAgendamento(alerta) : `<span class="card-badge" style="background:${col.color}1a;color:${col.color}">${timeAgo(lead.criadoEm)}</span>`);
+  const badgeLembrete = lembrete
+    ? `<span class="card-badge" style="background:rgba(245,158,11,0.2);color:#fcd34d;font-size:11px;padding:3px 6px" title="Lembrete: falar com o cliente em janeiro">🔔</span>` : '';
   return `
-    <div class="lead-card${lead.comissaoStatus==='pago'?' pago':''}${alerta?' alerta alerta-'+alerta.tipo:''}" data-lead-id="${lead.id}" draggable="true"
+    <div class="lead-card${lead.comissaoStatus==='pago'?' pago':''}${alerta?' alerta alerta-'+alerta.tipo:''}${lembrete?' lembrete':''}" data-lead-id="${lead.id}" draggable="true"
       onclick="openLead('${lead.id}')"
       ondragstart="onDragStart(event,'${lead.id}')"
       ondragend="onDragEnd(event)"
       style="--col-color:${col.color}">
       <div class="card-top">
         <span class="card-lead-name">${escHtml(lead.leadNome||'Lead sem nome')}</span>
-        ${badgeHtml}
+        ${badgeLembrete}${badgeHtml}
       </div>
       <div class="card-info">
         ${lead.clienteNome?`<div class="card-row"><span class="card-row-icon">👤</span><span class="card-row-text">${escHtml(lead.clienteNome)}</span></div>`:''}
@@ -3629,6 +3642,7 @@ function openLead(id){
     } else { document.getElementById('lead-data').value=''; }
   } else { document.getElementById('lead-data').value=''; }
   document.getElementById('lead-mes-atual').checked=!!(lead.mesAtual||lead.mes_atual);
+  document.getElementById('lead-alerta-janeiro').checked=!!(lead.alertaJaneiro||lead.alerta_janeiro);
   populateEtapa(lead.etapa||lead.columnId);
   renderTimeline(lead.historico||[]);
   const editable=isAdminMode;
@@ -3694,6 +3708,7 @@ async function saveLead(){
       lead.comentarios=comment;
       lead.dataConvite=document.getElementById('lead-data').value||lead.dataConvite;
       lead.mesAtual=document.getElementById('lead-mes-atual').checked;
+      lead.alertaJaneiro=document.getElementById('lead-alerta-janeiro').checked;
       lead.etapa=etapa;
       if(oldEtapa!==etapa){
         const ganhoId=getGanhoColumnId();
@@ -3709,7 +3724,7 @@ async function saveLead(){
     } else {
       const nowDate=new Date();
       const mesRef=nowDate.getFullYear()+'-'+String(nowDate.getMonth()+1).padStart(2,'0');
-      const nl={id:uuid(),columnId:etapa,etapa,clienteNome:document.getElementById('lead-cliente').value.trim().toUpperCase(),clienteNumero:document.getElementById('lead-numero-cliente').value.trim(),clientePix:document.getElementById('lead-pix').value.trim(),leadNome:nome.toUpperCase(),leadWhatsapp:document.getElementById('lead-whatsapp').value.trim(),comentarios:comment,dataConvite:document.getElementById('lead-data').value||now(),mesReferencia:mesRef,historico:[],criadoEm:now(),mesAtual:document.getElementById('lead-mes-atual').checked};
+      const nl={id:uuid(),columnId:etapa,etapa,clienteNome:document.getElementById('lead-cliente').value.trim().toUpperCase(),clienteNumero:document.getElementById('lead-numero-cliente').value.trim(),clientePix:document.getElementById('lead-pix').value.trim(),leadNome:nome.toUpperCase(),leadWhatsapp:document.getElementById('lead-whatsapp').value.trim(),comentarios:comment,dataConvite:document.getElementById('lead-data').value||now(),mesReferencia:mesRef,historico:[],criadoEm:now(),mesAtual:document.getElementById('lead-mes-atual').checked,alertaJaneiro:document.getElementById('lead-alerta-janeiro').checked};
       addHistory(nl,'Lead criado',null,etapa);
       const resp=await api('POST','/api/leads',toSnake(nl));
       nl.id=resp.id;
@@ -4713,6 +4728,19 @@ function aplicarFiltroPagGanho(colId, leads){
   if(filtroPagGanho==='desconto') return leads.filter(l=>(l.comissaoFormaPagamento||'')==='desconto'||temTexto(l,'desconto'));
   if(filtroPagGanho==='pendente') return leads.filter(l=>l.comissaoStatus!=='pago');
   return leads;
+}
+// ===== FILTRO DE LEMBRETE (🔔 falar com o cliente em janeiro) =====
+let filtroLembrete=false;
+function temLembrete(l){ return !!(l && (l.alertaJaneiro||l.alerta_janeiro)); }
+function toggleFiltroLembrete(){ filtroLembrete=!filtroLembrete; render(); }
+function atualizaBotaoLembrete(){
+  const btn=document.getElementById('btn-filtro-lembrete');
+  if(!btn) return;
+  const n=(state.leads||[]).filter(temLembrete).length;
+  btn.innerHTML='🔔'+(filtroLembrete?' Lembretes':'')+(n?' <b>'+n+'</b>':'');
+  btn.style.background=filtroLembrete?'rgba(245,158,11,0.22)':'var(--bg-elevated)';
+  btn.style.borderColor=filtroLembrete?'rgba(245,158,11,0.55)':'var(--border)';
+  btn.style.color=filtroLembrete?'#fcd34d':'var(--text-primary)';
 }
 
 function initCalendar(){
