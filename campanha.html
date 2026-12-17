@@ -1504,7 +1504,8 @@
       let cIndicados = 0, cAtendimento = 0, cAgendados = 0, cNao = 0, cInstalou = 0;
       inds.forEach(i => {
         const s = (i.status || '').toLowerCase();
-        if (s === 'ganho') cInstalou++;
+        // Ganho e colunas do sorteio (FINANCEIRO EM JAN...) contam como instalado
+        if (s === 'ganho' || s.includes('ganho') || s.includes('financeiro')) cInstalou++;
         else if (s === 'lead-perdido' || s === 'perdido') cNao++;
         else if (s === 'agendado') cAgendados++;
         else if (s === 'em-atend') cAtendimento++;
@@ -1530,8 +1531,11 @@
         let html = '<table class="cam-ind-table"><thead><tr><th>Nome</th><th>Status</th></tr></thead><tbody>';
         inds.forEach(i => {
           const s = i.status || 'pendente';
-          const display = statusMap[s] || 'Indicados';
-          const cls = statusCss[s] || 'cam-status-indicados';
+          const sl = String(s).toLowerCase();
+          // Ganho e colunas do sorteio (FINANCEIRO EM JAN...) exibem "Instalou"
+          const eInstalou = sl === 'ganho' || sl.includes('ganho') || sl.includes('financeiro');
+          const display = eInstalou ? 'Instalou' : (statusMap[s] || 'Indicados');
+          const cls = eInstalou ? 'cam-status-instalou' : (statusCss[s] || 'cam-status-indicados');
           html += '<tr><td>' + (i.nome || i.whatsapp || 'Indicado') + '</td><td><span class="cam-ind-status ' + cls + '">' + display + '</span></td></tr>';
         });
         html += '</tbody></table>';
