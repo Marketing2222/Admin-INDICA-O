@@ -3394,9 +3394,8 @@ async function onDrop(e){
     lead.comissaoDataPagamento='';lead.comissaoObs='';lead.comissaoComprovante='';
   }
   addHistory(lead,'Movido via arrastar e soltar',lead.columnId,toId);
-  removerNumeroSorteSeSaiu(lead,lead.columnId,toId);
   lead.columnId=toId; lead.etapa=toId;
-  try { const respPut=await api('PUT', `/api/leads/${lead.id}`, toSnake(lead)); syncNumeroSorte(lead,respPut); await garantirNumeroSorte(lead); } catch(ex) { toast('Erro: '+ex.message,'error'); }
+  try { await api('PUT', `/api/leads/${lead.id}`, toSnake(lead)); } catch(ex) { toast('Erro: '+ex.message,'error'); }
   render();
   toast(`Lead movido para "${getCol(toId)?.name||toId}"`, 'success');
 }
@@ -3702,13 +3701,10 @@ async function saveLead(){
           lead.comissaoStatus='';lead.comissaoFormaPagamento='';lead.comissaoValor='';
           lead.comissaoDataPagamento='';lead.comissaoObs='';lead.comissaoComprovante='';
         }
-        removerNumeroSorteSeSaiu(lead,oldEtapa,etapa);
         lead.columnId=etapa; addHistory(lead,comment||'Etapa alterada',oldEtapa,etapa);
       }
       else { if(comment) addHistory(lead,comment,oldEtapa,etapa); }
-      const respPut=await api('PUT', `/api/leads/${lead.id}`, toSnake(lead));
-      syncNumeroSorte(lead,respPut);
-      await garantirNumeroSorte(lead);
+      await api('PUT', `/api/leads/${lead.id}`, toSnake(lead));
       toast(oldEtapa!==etapa?`Movido para "${getCol(etapa)?.name}"`:'Lead atualizado!','success');
     } else {
       const nowDate=new Date();
@@ -3718,7 +3714,6 @@ async function saveLead(){
       const resp=await api('POST','/api/leads',toSnake(nl));
       nl.id=resp.id;
       state.leads.push(nl);
-      await garantirNumeroSorte(nl);
       toast(`Lead "${nome}" criado!`,'success');
     }
     closeModal('modal-lead'); render();
@@ -4089,8 +4084,6 @@ function renderColumnsList(){
   const el=document.getElementById('columns-list');
   el.innerHTML=sortedCols().map(col=>{
     const count=state.leads.filter(l=>l.columnId===col.id).length;
-    const sorteioOn=colSorteioAtiva(col.id);
-    const ehGanho=col.id===getGanhoColumnId();
     return `
       <div class="column-manage-item" id="cmitem-${col.id}">
         <div class="col-manage-color-btn" style="background:${col.color}" title="Clique para trocar a cor">
@@ -4103,50 +4096,10 @@ function renderColumnsList(){
           <button class="col-manage-btn" onclick="moveColDown('${col.id}')" title="Mover para baixo">↓</button>
           <button class="col-manage-btn" onclick="openRename('${col.id}')" title="Renomear" style="color:var(--accent-amber)">✏</button>
           <button class="col-manage-btn" onclick="editColColor('${col.id}')" title="Alterar cor" style="color:var(--accent-cyan)">🎨</button>
-          ${ehGanho
-            ? `<button class="col-manage-btn" disabled title="A coluna Ganho sempre gera números da sorte (automático)" style="color:#f59e0b;opacity:.7">🎲</button>`
-            : `<button class="col-manage-btn" onclick="toggleColSorteio('${col.id}')" title="${sorteioOn?'🎲 Sorteio ATIVO — gera número da sorte (nov/dez). Clique para desativar.':'🎲 Sorteio desativado — clique para esta coluna gerar número da sorte (nov/dez)'}" style="color:${sorteioOn?'#f59e0b':'var(--text-muted)'};${sorteioOn?'background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.45)':''}">🎲</button>`}
           ${count===0?`<button class="col-manage-btn" onclick="deleteColumn('${col.id}')" title="Excluir" style="color:var(--accent-red)">🗑</button>`:`<button class="col-manage-btn" disabled style="opacity:.25" title="Possui leads">🗑</button>`}
         </div>
       </div>`;
   }).join('');
-}
-
-async function toggleColSorteio(colId){
-  const col=getCol(colId); if(!col) return;
-  const atuais=colsSorteioAtivas().slice();
-  const i=atuais.indexOf(colId);
-  const ligando=i<0;
-  if(ligando) atuais.push(colId); else atuais.splice(i,1);
-  state.prefs=state.prefs||{};
-  state.prefs.sorteioCols=atuais;
-  try{ await api('PUT','/api/prefs',state.prefs); }
-  catch(e){ toast('Erro ao salvar: '+e.message,'error'); return; }
-  renderColumnsList();
-  if(ligando){
-    const alvos=state.leads.filter(l=>(l.columnId||l.etapa)===colId&&!l.numeroSorte&&noPeriodoSorteio(l));
-    if(alvos.length){
-      sorteioConfirmBox('🎲 Ativar sorteio','A coluna "'+col.name+'" vai gerar número da sorte para '+alvos.length+' lead(s) de novembro/dezembro. Gerar agora?',async()=>{
-        const ok=await garantirNumerosSorteio();
-        render();
-        toast(ok?ok+' número(s) da sorte gerado(s)':'Nenhum número novo','success');
-      });
-    } else toast('Coluna "'+col.name+'" agora gera número da sorte (nov/dez)','success');
-  } else {
-    const comNum=state.leads.filter(l=>(l.columnId||l.etapa)===colId&&l.numeroSorte);
-    if(comNum.length){
-      sorteioConfirmBox('🎲 Desativar sorteio','Remover o número da sorte de '+comNum.length+' lead(s) da coluna "'+col.name+'"? Eles ficam fora do sorteio.',async()=>{
-        let ok=0;
-        for(const l of comNum){
-          l.numeroSorte=null;
-          addHistory(l,'Número da sorte removido (sorteio desativado na coluna)',l.columnId,l.columnId);
-          try{ await api('PUT','/api/leads/'+l.id,toSnake(l)); ok++; }catch(e){}
-        }
-        render();
-        toast(ok?ok+' número(s) removido(s)':'Nenhum número para remover','success');
-      });
-    } else toast('Coluna "'+col.name+'" não gera mais número da sorte','success');
-  }
 }
 
 async function changeColColor(colId,color){
@@ -5082,17 +5035,14 @@ async function moverLeadsPopup(colId){
   for(const l of lista){
     if(!l || l.columnId!==colId) continue;
     const oldCol=l.columnId;
-    const oldNum=l.numeroSorte;
-    const histLen=(l.historico||[]).length;
     if(l.columnId===ganhoId && alvoId!==ganhoId){
       l.comissaoStatus='';l.comissaoFormaPagamento='';l.comissaoValor='';
       l.comissaoDataPagamento='';l.comissaoObs='';l.comissaoComprovante='';
     }
     addHistory(l,'Movido via seleção no popup',oldCol,alvoId);
-    removerNumeroSorteSeSaiu(l,oldCol,alvoId);
     l.columnId=alvoId; l.etapa=alvoId;
-    try { const respPut=await api('PUT', `/api/leads/${l.id}`, toSnake(l)); syncNumeroSorte(l,respPut); await garantirNumeroSorte(l); ok++; }
-    catch(ex){ falhas++; l.columnId=oldCol; l.etapa=oldCol; l.numeroSorte=oldNum; if(l.historico) l.historico.length=Math.min(l.historico.length,histLen); }
+    try { await api('PUT', `/api/leads/${l.id}`, toSnake(l)); ok++; }
+    catch(ex){ falhas++; l.columnId=oldCol; l.etapa=oldCol; if(l.historico&&l.historico.length) l.historico.shift(); }
   }
   popupSel[colId]=new Set();
   if(btn){ btn.disabled=false; }
@@ -5279,90 +5229,6 @@ function getGanhoColumnId(){
     return name.includes('ganho')||(c.id||'').includes('ganho');
   });
   return col?col.id:'ganho';
-}
-
-// ===== SORTEIO: COLUNAS QUE AGEM COMO A GANHO =====
-// Colunas "financeiro" (FINANCEIRO EM JAN, FEV...) geram número da sorte
-// automaticamente, igual à Ganho. Toggle 🎲 em Gerenciar Colunas liga/desliga.
-// O servidor (server.js) continua intocado — o número é gravado via PUT com merge.
-function colEhFinanceiro(col){
-  const n=(((col&&col.name)||'')+' '+((col&&col.id)||'')).toLowerCase();
-  return n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes('financeiro');
-}
-function colsSorteioAtivas(){
-  const arr=state.prefs&&state.prefs.sorteioCols;
-  if(Array.isArray(arr)) return arr;
-  return (state.columns||[]).filter(colEhFinanceiro).map(c=>c.id);
-}
-function colSorteioAtiva(colId){
-  if(!colId) return false;
-  if(colId===getGanhoColumnId()) return true;
-  return colsSorteioAtivas().indexOf(colId)>=0;
-}
-// Período em que a indicação vale chance: 01/11 a 31/12 do ano corrente
-function noPeriodoSorteio(l){
-  const y=new Date().getFullYear();
-  const raw=dataEficazLead(l);
-  if(!raw) return false;
-  return raw>=y+'-11-01' && raw<=y+'-12-31';
-}
-function gerarNumeroSorteCliente(){
-  const used=new Set((state.leads||[]).filter(l=>l.numeroSorte).map(l=>Number(l.numeroSorte)));
-  for(let i=0;i<500;i++){ const n=Math.floor(100000+Math.random()*900000); if(!used.has(n)) return n; }
-  return null;
-}
-// Sincroniza o número com o que o servidor gravou (a Ganho apaga/gera no PUT)
-function syncNumeroSorte(lead,resp){
-  if(lead&&resp&&resp.lead) lead.numeroSorte=(resp.lead.numero_sorte===undefined?null:resp.lead.numero_sorte);
-}
-// Gera (se faltar) o número da sorte de um lead em coluna do sorteio — Ganho é com o servidor
-async function garantirNumeroSorte(lead){  if(!lead||lead.numeroSorte) return false;
-  const col=lead.columnId||lead.etapa;
-  if(!col||col===getGanhoColumnId()) return false;
-  if(!colSorteioAtiva(col)) return false;
-  if(!noPeriodoSorteio(lead)) return false;
-  const n=gerarNumeroSorteCliente();
-  if(n===null) return false;
-  lead.numeroSorte=n;
-  addHistory(lead,'Número da sorte #'+n+' atribuído (coluna do sorteio)',col,col);
-  try{ await api('PUT','/api/leads/'+lead.id,toSnake(lead)); return true; }
-  catch(e){ lead.numeroSorte=null; return false; }
-}
-// Saiu de uma coluna do sorteio? Remove o número (o servidor só faz isso saindo da Ganho)
-function removerNumeroSorteSeSaiu(lead,colAnterior,colNova){
-  if(!lead||!lead.numeroSorte) return;
-  if(colSorteioAtiva(colNova)) return;
-  if(colNova===getGanhoColumnId()) return; // servidor gera outro
-  lead.numeroSorte=null;
-  addHistory(lead,'Número da sorte removido (coluna fora do sorteio)',colAnterior,colNova);
-}
-// Backfill: gera os números que faltam (ex.: leads que JÁ estão em FINANCEIRO EM JAN)
-async function garantirNumerosSorteio(){
-  try{ state.leads=toCamel(await api('GET','/api/leads')); }catch(e){ return 0; }
-  const alvos=(state.leads||[]).filter(l=>{
-    const col=l.columnId||l.etapa;
-    return col&&col!==getGanhoColumnId()&&colSorteioAtiva(col)&&!l.numeroSorte&&noPeriodoSorteio(l);
-  });
-  let ok=0;
-  for(const l of alvos){ if(await garantirNumeroSorte(l)) ok++; }
-  return ok;
-}
-// Gera número via servidor (Ganho) ou local (colunas do sorteio) — usado pelo Conferir & Corrigir
-async function gerarNumeroSorteParaLead(lead,regenerar){
-  if(!lead) return;
-  if(lead.columnId===getGanhoColumnId()){
-    const r=await api('POST','/api/leads/'+lead.id+'/numero-sorte',regenerar?{regenerate:true}:{});
-    const i=state.leads.findIndex(x=>x.id===lead.id);
-    if(i>=0&&r.lead) state.leads[i]=toCamel(r.lead);
-    return;
-  }
-  const n=gerarNumeroSorteCliente();
-  if(n===null) throw new Error('Espaço de números da sorte esgotado');
-  lead.numeroSorte=n;
-  addHistory(lead,'Número da sorte #'+n+(regenerar?' regenerado':' atribuído'),lead.columnId,lead.columnId);
-  await api('PUT','/api/leads/'+lead.id,toSnake(lead));
-  const i=state.leads.findIndex(x=>x.id===lead.id);
-  if(i>=0) state.leads[i]=lead;
 }
 function openComissoes(){
   openModal('modal-comissoes');
@@ -6972,18 +6838,11 @@ async function openSorteioPanel(){
     if(dateFim) params.push('dataFim='+encodeURIComponent(dateFim));
     if(params.length) url += '?'+params.join('&');
 
-    // Preenche os números que faltam (ex.: leads já em FINANCEIRO EM JAN, nov/dez)
-    const gerados=await garantirNumerosSorteio();
-    if(gerados) toast(gerados+' número(s) da sorte gerado(s) automaticamente','success');
-
     let participants = await api('GET', url);
     if (!participants || participants.length === 0) {
       el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">Nenhum participante com indicações ainda.</div>';
       return;
     }
-    // Mapa número -> coluna, para exibir "Instalou" nas colunas do sorteio (FINANCEIRO...)
-    const numColMap={};
-    (state.leads||[]).forEach(l=>{ if(l.numeroSorte) numColMap[Number(l.numeroSorte)]=l.columnId||l.etapa; });
     let sortBy = 'numeros';
     let searchQuery = '';
     let expandedParticipants = {};
@@ -7073,15 +6932,13 @@ async function openSorteioPanel(){
           html += '<div style="padding:0;max-height:'+(isExpanded?'600px':'0')+';overflow:hidden;transition:max-height 0.3s ease,opacity 0.2s ease;opacity:'+(isExpanded?'1':'0')+'">';
           const statusColors = {'Instalou':'#10b981','Em atendimento':'#f59e0b','Agendados':'#3b82f6','Não instalou':'#ef4444','Indicados':'#6b7280'};
           p.leads.forEach(l => {
-            const colNum=l.numero_sorte?numColMap[Number(l.numero_sorte)]:null;
-            const statusExib=(colNum&&colSorteioAtiva(colNum))?'Instalou':l.status;
-            const c = statusColors[statusExib]||'#6b7280';
+            const c = statusColors[l.status]||'#6b7280';
             html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border)">';
             html += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">';
             html += '<div style="width:8px;height:8px;border-radius:50%;background:'+c+';flex-shrink:0"></div>';
             html += '<span style="font-size:13px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escHtml(l.nome||'Indicado')+'</span>';
             html += '</div>';
-            html += '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:'+c+'20;color:'+c+';font-weight:600;white-space:nowrap">'+escHtml(statusExib)+'</span>';
+            html += '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:'+c+'20;color:'+c+';font-weight:600;white-space:nowrap">'+escHtml(l.status)+'</span>';
             if(l.numero_sorte) html += '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#c026d3);color:white;font-weight:700;margin-left:6px">#'+l.numero_sorte+'</span>';
             html += '</div>';
           });
@@ -7207,12 +7064,11 @@ async function runSorteioCheck(){
   let painelTotal=0, quadroTotal=0;
   leads.forEach(l=>{
     const isGanho=l.columnId===ganhoId;
-    const isAtiva=colSorteioAtiva(l.columnId);
     const hasNum=!!l.numeroSorte;
     const campOk=campPeriodOk(l);
     const mc=(hasNum&&campOk)?matchedClients(l):[];
     const painelC=(hasNum&&campOk)?mc.length:0;
-    const quadroC=(isAtiva&&quadPeriodOk(l)&&quadTextOk(l)&&(isGanho||noPeriodoSorteio(l)))?1:0;
+    const quadroC=(isGanho&&quadPeriodOk(l)&&quadTextOk(l))?1:0;
     painelTotal+=painelC;
     quadroTotal+=quadroC;
     const diff=painelC-quadroC;
@@ -7221,8 +7077,8 @@ async function runSorteioCheck(){
     const addTag=(t,c)=>{ if(!seen[t]){ seen[t]=1; tags.push({t,c}); } };
     const addAct=(k,l2,auto,msg)=>{ if(!acts.some(a=>a.k===k)) acts.push({k,l:l2,auto:!!auto,msg:msg||''}); };
     if(diff>0){
-      if(hasNum&&!isAtiva){ addTag('Número órfão — fora das colunas do sorteio','#ef4444'); addAct('remove-num','❌ Remover número',true,'Remover o número da sorte #'+l.numeroSorte+' deste lead? Ele está fora das colunas do sorteio.'); }
-      if(isAtiva&&hasNum&&campOk){
+      if(hasNum&&!isGanho){ addTag('Número órfão — fora da coluna Ganho','#ef4444'); addAct('remove-num','❌ Remover número',true,'Remover o número da sorte #'+l.numeroSorte+' deste lead? Ele está fora da coluna Ganho.'); }
+      if(isGanho&&hasNum&&campOk){
         if(mc.length>=2){ addTag('Vinculado a '+mc.length+' participantes','#c026d3'); addAct('open-lead','✏️ Abrir lead',false); }
         if(!quadPeriodOk(l)){
           addTag('Fora do período do quadro','#3b82f6');
@@ -7235,13 +7091,13 @@ async function runSorteioCheck(){
       }
     }
     if(diff<0){
-      if(isAtiva&&!hasNum){
-        addTag(isGanho?'Ganho sem número da sorte':'Coluna do sorteio sem número da sorte','#f59e0b');
+      if(isGanho&&!hasNum){
+        addTag('Ganho sem número da sorte','#f59e0b');
         if(campOk&&matchedClients(l).length>0) addAct('gen-num','🎲 Gerar número',true,'Gerar um número da sorte para este lead?');
         else addAct('open-lead','✏️ Abrir lead',false);
       }
-      if(isAtiva&&hasNum&&!campOk){ addTag('Fora do período da campanha — painel ignora','#f59e0b'); addAct('open-lead','✏️ Abrir lead',false); }
-      if(isAtiva&&hasNum&&campOk&&mc.length===0){ addTag('Sem participante vinculado — número não aparece no painel','#f59e0b'); addAct('open-lead','✏️ Abrir lead',false); }
+      if(isGanho&&hasNum&&!campOk){ addTag('Fora do período da campanha — painel ignora','#f59e0b'); addAct('open-lead','✏️ Abrir lead',false); }
+      if(isGanho&&hasNum&&campOk&&mc.length===0){ addTag('Sem participante vinculado — número não aparece no painel','#f59e0b'); addAct('open-lead','✏️ Abrir lead',false); }
     }
     if(tags.length===0){ addTag('Divergência não classificada','#6b7280'); addAct('open-lead','✏️ Abrir lead',false); }
     issues.push({lead:l,diff,tags,acts});
@@ -7251,7 +7107,7 @@ async function runSorteioCheck(){
   Object.keys(byNum).forEach(num=>{
     const arr=byNum[num];
     if(arr.length<2) return;
-    const inG=arr.filter(l=>colSorteioAtiva(l.columnId));
+    const inG=arr.filter(l=>l.columnId===ganhoId);
     const acts=[];
     if(inG.length>=2) acts.push({k:'regen-dup',l:'🎲 Gerar novo número (manter #'+num+' só em 1 lead)',auto:true,msg:'Gerar um novo número para '+(inG.length-1)+' lead(s)? O #'+num+' fica só no primeiro.',ids:inG.slice(1).map(l=>l.id)});
     acts.push({k:'open-lead',l:'✏️ Abrir lead',auto:false});
@@ -7265,9 +7121,9 @@ async function runSorteioCheck(){
     issues.push({lead:arr[0],diff:0,tags:[{t:'Mesmo ID '+arr.length+'× — provável importação duplicada',c:'#ef4444'}],acts:[{k:'open-lead',l:'✏️ Abrir lead',auto:false}]});
   });
   leads.forEach(l=>{
-    if(!l.numeroSorte||colSorteioAtiva(l.columnId)) return;
+    if(!l.numeroSorte||l.columnId===ganhoId) return;
     if(issues.some(is=>is.lead.id===l.id&&is.acts.some(a=>a.k==='remove-num'))) return;
-    issues.push({lead:l,diff:0,tags:[{t:'Número órfão fora das colunas do sorteio (sem efeito no total)',c:'#ef4444'}],acts:[{k:'remove-num',l:'❌ Remover número',auto:true,msg:'Remover o número da sorte #'+l.numeroSorte+' deste lead? Ele está fora das colunas do sorteio.'}]});
+    issues.push({lead:l,diff:0,tags:[{t:'Número órfão fora da Ganho (sem efeito no total)',c:'#ef4444'}],acts:[{k:'remove-num',l:'❌ Remover número',auto:true,msg:'Remover o número da sorte #'+l.numeroSorte+' deste lead? Ele está fora da coluna Ganho.'}]});
   });
   sorteioCheckIssues=issues;
   let autoN=0;
@@ -7318,15 +7174,18 @@ async function runSorteioCheck(){
 async function sorteioRunAction(a,is){
   if(a.k==='remove-num'){
     const lead=is.lead;
-    addHistory(lead,'Número da sorte #'+lead.numeroSorte+' removido (órfão — fora das colunas do sorteio)',lead.columnId,lead.columnId);
+    addHistory(lead,'Número da sorte #'+lead.numeroSorte+' removido (órfão — fora da Ganho)',lead.columnId,lead.columnId);
     lead.numeroSorte=null;
     await api('PUT','/api/leads/'+lead.id,toSnake(lead));
   } else if(a.k==='gen-num'){
-    await gerarNumeroSorteParaLead(is.lead);
+    const r=await api('POST','/api/leads/'+is.lead.id+'/numero-sorte',{});
+    const i=state.leads.findIndex(x=>x.id===is.lead.id);
+    if(i>=0&&r.lead) state.leads[i]=toCamel(r.lead);
   } else if(a.k==='regen-dup'){
     for(const id of (a.ids||[])){
-      const lead=state.leads.find(x=>x.id===id);
-      if(lead) await gerarNumeroSorteParaLead(lead,true);
+      const r=await api('POST','/api/leads/'+id+'/numero-sorte',{regenerate:true});
+      const i=state.leads.findIndex(x=>x.id===id);
+      if(i>=0&&r.lead) state.leads[i]=toCamel(r.lead);
     }
   } else if(a.k==='set-period'){
     const p=(state.prefs||{}).campanha||{};
