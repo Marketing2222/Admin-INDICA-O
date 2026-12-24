@@ -3661,6 +3661,66 @@ function populateEtapa(sel){
   select.innerHTML=sortedCols().map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.name}</option>`).join('');
 }
 
+// ===== LEAD MODAL: DESFAZER/REFazer (Ctrl+Z / Ctrl+Y) =====
+const LEAD_UNDO_FIELDS=['lead-cliente','lead-numero-cliente','lead-pix','lead-nome','lead-whatsapp','lead-comentarios','lead-data','lead-etapa','lead-mes-atual','lead-alerta-janeiro'];
+let leadUndoStack=[], leadRedoStack=[], leadUndoTimer=null;
+function leadModalOpen(){ return document.getElementById('modal-lead')?.classList.contains('open'); }
+function leadFormSnapshot(){
+  const s={};
+  LEAD_UNDO_FIELDS.forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    s[id]=el.type==='checkbox'?!!el.checked:(el.value||'');
+  });
+  return JSON.stringify(s);
+}
+function leadPushSnapshot(){
+  if(!leadModalOpen()) return;
+  const snap=leadFormSnapshot();
+  if(leadUndoStack[leadUndoStack.length-1]===snap) return;
+  leadUndoStack.push(snap);
+}
+function leadScheduleSnapshot(){
+  clearTimeout(leadUndoTimer);
+  leadUndoTimer=setTimeout(()=>{ leadPushSnapshot(); leadRedoStack=[]; },400);
+}
+function leadInitUndo(){
+  clearTimeout(leadUndoTimer);
+  leadUndoStack=[leadFormSnapshot()];
+  leadRedoStack=[];
+}
+function leadApplySnapshot(snap){
+  const s=JSON.parse(snap);
+  LEAD_UNDO_FIELDS.forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    if(el.type==='checkbox') el.checked=!!s[id]; else el.value=(s[id]!=null?s[id]:'');
+  });
+}
+function leadUndo(){
+  if(!leadModalOpen()||!leadUndoStack.length) return false;
+  clearTimeout(leadUndoTimer);
+  leadPushSnapshot(); // grava o estado atual pendente antes de voltar
+  if(leadUndoStack.length<2) return false;
+  leadRedoStack.push(leadUndoStack.pop());
+  leadApplySnapshot(leadUndoStack[leadUndoStack.length-1]);
+  return true;
+}
+function leadRedo(){
+  if(!leadModalOpen()||!leadRedoStack.length) return false;
+  const snap=leadRedoStack.pop();
+  leadUndoStack.push(snap);
+  leadApplySnapshot(snap);
+  return true;
+}
+document.addEventListener('keydown',e=>{
+  if(!leadModalOpen()) return;
+  if(!(e.ctrlKey||e.metaKey)) return;
+  const k=(e.key||'').toLowerCase();
+  if(k==='z'&&!e.shiftKey){ if(leadUndo()) e.preventDefault(); }
+  else if(k==='y'||(k==='z'&&e.shiftKey)){ if(leadRedo()) e.preventDefault(); }
+});
+document.addEventListener('input',e=>{ if(leadModalOpen()&&LEAD_UNDO_FIELDS.includes(e.target.id)) leadScheduleSnapshot(); });
+document.addEventListener('change',e=>{ if(leadModalOpen()&&LEAD_UNDO_FIELDS.includes(e.target.id)) leadScheduleSnapshot(); });
+
 function openLead(id){
   currentLeadId=id;
   const lead=getLead(id); if(!lead) return;
@@ -3689,6 +3749,7 @@ function openLead(id){
   });
   document.getElementById('btn-save-lead').style.display=editable?'':'none';
   renderTemplateButtons();
+  leadInitUndo();
   openModal('modal-lead');
 }
 
@@ -3707,6 +3768,7 @@ function openAddLeadInCol(colId){
   renderTimeline([]);
   document.getElementById('btn-save-lead').style.display='';
   renderTemplateButtons();
+  leadInitUndo();
   openModal('modal-lead');
 }
 
@@ -4500,6 +4562,7 @@ function applyTemplate(text,label){
     const lead=getLead(currentLeadId);
     if(lead){ lead.comissaoFormaPagamento=forma; api('PUT','/api/leads/'+lead.id,toSnake(lead)).then(()=>toast('Forma de pagamento: '+forma.toUpperCase(),'success')).catch(()=>{}); }
   }
+  if(typeof leadScheduleSnapshot==='function') leadScheduleSnapshot();
 }
 function renderTemplateManage(){
   const el=document.getElementById('tpl-manage-list'); if(!el) return;
@@ -4806,13 +4869,13 @@ function setupHeaderDatePicker(){
   const inp=document.getElementById('header-date-range');
   if(!inp) return;
   if(inp._flatpickr) inp._flatpickr.destroy();
+  // Mesmo layout do calendario das comissoes: tema fixo dark, 2 meses, sem pre-selecao
   flatpickr(inp,{
     mode:'range',
     dateFormat:'Y-m-d',
     locale:'pt',
     showMonths:2,
-    theme:document.documentElement.getAttribute('data-theme')==='light'?'default':'dark',
-    defaultDate: calDateStart && calDateEnd ? [calDateStart, calDateEnd] : [],
+    theme:'dark',
     onChange:function(sel){
       if(sel.length===2){
         calDateStart=fmtDateISO(sel[0]);
@@ -4821,6 +4884,7 @@ function setupHeaderDatePicker(){
         calDateStart=null;
         calDateEnd=null;
       }
+      updateCalendarDisplay();
       render();
     }
   });
