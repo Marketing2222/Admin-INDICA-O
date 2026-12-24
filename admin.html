@@ -1708,6 +1708,25 @@
   </div>
 </div>
 
+<!-- ===== MODAL: RELATÓRIO DO SORTEIO ===== -->
+<div class="modal-overlay" id="modal-relatorio-sorteio">
+  <div class="modal-box" style="max-width:780px">
+    <div class="modal-header">
+      <h2 class="modal-title">📊 Relatório do Sorteio</h2>
+      <button class="modal-close" onclick="closeModal('modal-relatorio-sorteio')">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:70vh;overflow-y:auto" id="relatorio-sorteio-conteudo"></div>
+    <div class="modal-footer" style="flex-wrap:wrap;gap:8px;justify-content:space-between">
+      <select id="relatorio-sorteio-select" onchange="renderRelatorioSelecionado()" style="flex:1;min-width:190px;padding:8px 10px;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);font-size:12px"></select>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="exportarRelatorioCSV()" style="padding:8px 12px;font-size:12px;font-weight:700;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);color:#10b981">📥 Planilha</button>
+        <button class="btn btn-ghost" onclick="exportarRelatorioPNG()" style="padding:8px 12px;font-size:12px;font-weight:700;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.35);color:#60a5fa">🖼 PNG 1080×1920</button>
+        <button class="btn btn-ghost" onclick="closeModal('modal-relatorio-sorteio')" style="padding:8px 12px;font-size:12px">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ===== MODAL: CONFERIR SORTEIO ===== -->
 <div class="modal-overlay" id="modal-sorteio-check">
   <div class="modal-box" style="max-width:560px">
@@ -2664,12 +2683,17 @@
     <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">⚡ Controle da Campanha</p>
     <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:14px">
       <div class="form-group" style="margin-bottom:10px">
+        <label class="form-label">Nome do Sorteio</label>
+        <input type="text" id="acmp-nome-sorteio" class="form-control" placeholder="Ex.: Sorteio PS5 + GTA6" style="padding:8px 12px;font-size:13px">
+      </div>
+      <div class="form-group" style="margin-bottom:10px">
         <label class="form-label">Status</label>
         <select id="acmp-status" class="form-control" style="padding:8px 12px;font-size:13px">
           <option value="aguardando">Aguardando</option>
           <option value="ativa">Ativa</option>
           <option value="pausada">Pausada</option>
           <option value="finalizada">Finalizada</option>
+          <option value="encerrado" disabled>🎲 Sorteio encerrado</option>
         </select>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -2683,6 +2707,11 @@
         </div>
       </div>
       <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">Se as datas estiverem vazias, a campanha começa/termina apenas pelo status.</div>
+      <label id="acmp-sorteio-encerrado-label" title="Liga/desliga a exibição do sorteio no site da campanha: esconde os números da sorte, a medalha, as chances e a data do sorteio. O login e o acompanhamento das indicações continuam funcionando." style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);border-radius:8px;cursor:pointer;user-select:none">
+        <input type="checkbox" id="acmp-sorteio-encerrado" onchange="onSorteioEncerradoChange()" style="accent-color:#f59e0b;cursor:pointer;width:15px;height:15px;margin:0;flex-shrink:0">
+        <span id="acmp-sorteio-encerrado-titulo" style="font-size:12px;font-weight:700;color:#f59e0b">🎲 Sorteio encerrado</span>
+        <span id="acmp-sorteio-encerrado-desc" style="font-size:11px;color:var(--text-muted);font-weight:400">— esconde números e chances no site (só acompanha indicações)</span>
+      </label>
     </div>
 
     <!-- SORTEIO -->
@@ -2690,6 +2719,14 @@
     <button class="btn btn-ghost" onclick="openSorteioPanel()" style="width:100%;padding:12px;font-size:13px;font-weight:700;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;gap:8px">
       <span style="font-size:18px">🏆</span> Ver Participantes do Sorteio
     </button>
+    <div id="acmp-sorteio-acoes" style="display:none;flex-direction:column;gap:8px;margin-top:10px">
+      <button class="btn btn-ghost" id="btn-ver-relatorio" onclick="verRelatorioSorteio()" style="display:none;width:100%;padding:12px;font-size:13px;font-weight:700;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);color:#10b981;border-radius:var(--radius);align-items:center;justify-content:center;gap:8px">
+        <span style="font-size:16px">📊</span> Ver Relatório do Sorteio
+      </button>
+      <button class="btn btn-ghost" id="btn-novo-sorteio" onclick="iniciarNovoSorteio()" style="display:none;width:100%;padding:12px;font-size:13px;font-weight:700;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.35);color:#60a5fa;border-radius:var(--radius);align-items:center;justify-content:center;gap:8px">
+        <span style="font-size:16px">🔄</span> Iniciar novo sorteio
+      </button>
+    </div>
 
     <!-- LANDING PAGE -->
     <p style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border)">Landing Page da Campanha</p>
@@ -6788,6 +6825,8 @@ function openPanelAdminCampanha(){
   document.getElementById('acmp-status').value=cp.campanhaStatus||'aguardando';
   document.getElementById('acmp-data-inicio').value=cp.campanhaDataInicio||'';
   document.getElementById('acmp-data-fim').value=cp.campanhaDataFim||'';
+  document.getElementById('acmp-nome-sorteio').value=cp.sorteioNome||'';
+  renderEstadoSorteio();
   // Campaign page fields
   const logo=cp.logoImage||'';
   if(logo){ document.getElementById('acmp-logo-preview').innerHTML='<img src="'+logo+'" style="width:100%;height:100%;object-fit:cover">'; document.getElementById('acmp-logo-remove-btn').style.display='inline-block'; }
@@ -7031,6 +7070,290 @@ async function openSorteioPanel(){
 }
 function closeSorteioPanel(){ document.getElementById('panel-sorteio').classList.remove('open'); }
 
+// ===== SORTEIO: ENCERRAMENTO DEFINITIVO + RELATÓRIO =====
+function renderEstadoSorteio(){
+  const cb=document.getElementById('acmp-sorteio-encerrado');
+  if(!cb) return;
+  const cp=(state.prefs||{}).campanha||{};
+  const encerrado=!!cp.sorteioEncerrado;
+  const rels=cp.relatoriosSorteios||[];
+  cb.checked=encerrado;
+  cb.disabled=encerrado;
+  const titulo=document.getElementById('acmp-sorteio-encerrado-titulo');
+  const desc=document.getElementById('acmp-sorteio-encerrado-desc');
+  if(encerrado){
+    let fmt='';
+    try{ if(cp.sorteioEncerradoEm) fmt=' em '+new Date(cp.sorteioEncerradoEm).toLocaleDateString('pt-BR'); }catch(e){}
+    if(titulo){ titulo.textContent='🔒 Sorteio encerrado'+fmt+' — definitivo'; titulo.style.color='#34d399'; }
+    if(desc){ desc.textContent='não dá para reabrir'; desc.style.color='#34d399'; }
+  } else {
+    if(titulo){ titulo.textContent='🎲 Sorteio encerrado'; titulo.style.color='#f59e0b'; }
+    if(desc){ desc.textContent='— esconde números e chances no site (só acompanha indicações)'; desc.style.color='var(--text-muted)'; }
+  }
+  const acoes=document.getElementById('acmp-sorteio-acoes');
+  const btnRel=document.getElementById('btn-ver-relatorio');
+  const btnNovo=document.getElementById('btn-novo-sorteio');
+  if(btnRel) btnRel.style.display=rels.length?'flex':'none';
+  if(btnNovo) btnNovo.style.display=encerrado?'flex':'none';
+  if(acoes) acoes.style.display=(rels.length||encerrado)?'flex':'none';
+  const selStatus=document.getElementById('acmp-status');
+  if(selStatus) selStatus.disabled=encerrado;
+}
+function onSorteioEncerradoChange(){
+  const cb=document.getElementById('acmp-sorteio-encerrado');
+  const cp=(state.prefs||{}).campanha||{};
+  if(cb.checked && !cp.sorteioEncerrado){
+    cb.checked=false; // só marca após confirmação
+    sorteioConfirmBox('🎲 Encerrar o sorteio?',
+      'Ação DEFINITIVA, sem reabertura: será gerado o relatório dos participantes, o status mudará para "Sorteio encerrado" e um novo sorteio poderá ser iniciado do zero (os números atuais serão regenerados). Deseja encerrar agora?',
+      encerrarSorteio);
+  } else {
+    cb.checked=!!cp.sorteioEncerrado;
+  }
+}
+async function encerrarSorteio(){
+  try{
+    const parts=await api('GET','/api/campanha/participants');
+    const cp=state.prefs.campanha=state.prefs.campanha||{};
+    const rel={
+      geradoEm:new Date().toISOString(),
+      nome:cp.sorteioNome||'',
+      dataInicio:cp.campanhaDataInicio||'',
+      dataFim:cp.campanhaDataFim||'',
+      totalParticipantes:parts.length,
+      totalNumeros:parts.reduce((s,p)=>s+((p.numeros_sorte||p.numerosSorte||[]).length),0),
+      totalIndicacoes:parts.reduce((s,p)=>s+(p.total||0),0),
+      participantes:parts
+    };
+    cp.relatoriosSorteios=cp.relatoriosSorteios||[];
+    cp.relatoriosSorteios.push(rel);
+    cp.sorteioEncerrado=true;
+    cp.sorteioEncerradoEm=rel.geradoEm;
+    cp.campanhaStatus='encerrado';
+    cp.campanhaDataFim=''; // sem data fim => o servidor não bloqueia o login do site
+    await api('PUT','/api/prefs',state.prefs);
+    toast('Sorteio encerrado com sucesso! Relatório gerado.','success');
+    openPanelAdminCampanha();
+  }catch(e){ toast('Erro ao encerrar: '+e.message,'error'); }
+}
+// ===== RELATÓRIO: SELEÇÃO + EXPORTAÇÕES (CSV e PNG 1080x1920) =====
+let relatorioSelIdx=0;
+function relatoriosOrdenados(){ return (((state.prefs||{}).campanha||{}).relatoriosSorteios||[]).slice().reverse(); }
+function getRelatorioSelecionado(){ const l=relatoriosOrdenados(); return l[relatorioSelIdx]||l[0]||null; }
+function fmtDataHoraRel(iso){ try{ return iso?new Date(iso).toLocaleString('pt-BR'):'—'; }catch(e){ return '—'; } }
+function fmtDataRel(iso){ try{ return iso?new Date(iso).toLocaleDateString('pt-BR'):'—'; }catch(e){ return '—'; } }
+function numsRel(p){ return (p.numeros_sorte||p.numerosSorte)||[]; }
+function statusRel(p){ return p.statusCounts||p.status_counts||{}; }
+function nomeRel(r){ return (r&&(r.nome||''))||((state.prefs.campanha||{}).sorteioNome||'')||'Sorteio'; }
+function slugRel(s){ return (String(s||'sorteio').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40))||'sorteio'; }
+function baixarArquivo(conteudo,nomeArq,tipo){
+  const blob=(conteudo instanceof Blob)?conteudo:new Blob([conteudo],{type:tipo});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=nomeArq;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+function verRelatorioSorteio(){
+  const rels=relatoriosOrdenados();
+  if(!rels.length){ toast('Nenhum relatório gerado ainda.','info'); return; }
+  relatorioSelIdx=0;
+  const sel=document.getElementById('relatorio-sorteio-select');
+  sel.innerHTML=rels.map((r,i)=>`<option value="${i}">🏁 ${fmtDataRel(r.geradoEm)} — ${escHtml(nomeRel(r))}</option>`).join('');
+  sel.style.display=rels.length>1?'':'none';
+  renderRelatorioSelecionado();
+  openModal('modal-relatorio-sorteio');
+}
+function renderRelatorioSelecionado(){
+  const sel=document.getElementById('relatorio-sorteio-select');
+  if(sel&&sel.value!=='') relatorioSelIdx=parseInt(sel.value,10)||0;
+  const r=getRelatorioSelecionado();
+  const el=document.getElementById('relatorio-sorteio-conteudo');
+  if(!r){ el.innerHTML=''; return; }
+  const nome=nomeRel(r);
+  const periodo=(r.dataInicio||r.dataFim)?((r.dataInicio||'—')+' a '+(r.dataFim||'atual')):'sem período definido';
+  const rows=(r.participantes||[]).map(p=>`<tr>
+    <td style="padding:7px 8px;border-bottom:1px solid var(--border)">${escHtml(p.nome||'')}</td>
+    <td style="padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap">${escHtml(p.cpf||'')}</td>
+    <td style="padding:7px 8px;border-bottom:1px solid var(--border)">${numsRel(p).map(n=>'#'+n).join(' ')||'—'}</td>
+    <td style="padding:7px 8px;border-bottom:1px solid var(--border);text-align:center">${p.total||0}</td>
+  </tr>`).join('');
+  el.innerHTML=`
+    <div style="font-size:15px;font-weight:800;margin-bottom:2px">🏁 ${escHtml(nome)}</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Encerrado em ${fmtDataHoraRel(r.geradoEm)} · Período: ${escHtml(periodo)} · ${r.totalParticipantes||0} participante(s) · ${r.totalNumeros||0} número(s) · ${r.totalIndicacoes||0} indicação(ões)</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr style="color:var(--text-muted);text-align:left">
+        <th style="padding:6px 8px;position:sticky;top:0;background:var(--bg-elevated)">Participante</th>
+        <th style="padding:6px 8px;position:sticky;top:0;background:var(--bg-elevated)">CPF</th>
+        <th style="padding:6px 8px;position:sticky;top:0;background:var(--bg-elevated)">Números da sorte</th>
+        <th style="padding:6px 8px;position:sticky;top:0;background:var(--bg-elevated);text-align:center">Indicações</th>
+      </tr></thead>
+      <tbody>${rows||'<tr><td colspan="4" style="padding:12px;color:var(--text-muted)">Sem participantes no período.</td></tr>'}</tbody>
+    </table>`;
+}
+// --- Planilha (CSV com BOM — abre no Excel e no Google Sheets) ---
+function gerarRelatorioCSV(r){
+  const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const L=[];
+  L.push([esc('Relatório do Sorteio')].join(';'));
+  L.push(['Nome',nomeRel(r)].map(esc).join(';'));
+  L.push(['Encerrado em',fmtDataHoraRel(r.geradoEm)].map(esc).join(';'));
+  L.push(['Período',(r.dataInicio||'-')+' a '+(r.dataFim||'atual')].map(esc).join(';'));
+  L.push(['Participantes',r.totalParticipantes||0].map(esc).join(';'));
+  L.push(['Números da sorte',r.totalNumeros||0].map(esc).join(';'));
+  L.push(['Indicações',r.totalIndicacoes||0].map(esc).join(';'));
+  L.push('');
+  L.push(['Participante','CPF','Números da sorte','Indicações','Indicados','Em atendimento','Agendados','Instalou','Não instalou'].map(esc).join(';'));
+  (r.participantes||[]).forEach(p=>{
+    const sc=statusRel(p);
+    L.push([p.nome||'',p.cpf||'',numsRel(p).join(' '),p.total||0,sc['Indicados']||0,sc['Em atendimento']||0,sc['Agendados']||0,sc['Instalou']||0,sc['Não instalou']||0].map(esc).join(';'));
+  });
+  return '\ufeff'+L.join('\r\n');
+}
+function exportarRelatorioCSV(){
+  const r=getRelatorioSelecionado();
+  if(!r){ toast('Nenhum relatório para exportar.','info'); return; }
+  baixarArquivo(gerarRelatorioCSV(r),'relatorio-'+slugRel(nomeRel(r))+'.csv','text/csv;charset=utf-8');
+  toast('Planilha exportada!','success');
+}
+// --- Imagem PNG vertical 1080x1920 (canvas) ---
+function gerarRelatorioPNG(r){
+  return new Promise(resolve=>{
+    try{
+      const W=1080,H=1920;
+      const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+      const ctx=cv.getContext('2d');
+      const cp=(state.prefs||{}).campanha||{};
+      const c1=cp.sorteColor1||'#7c3aed', c2=cp.sorteColor2||'#c026d3';
+      ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,W,H);
+      const g=ctx.createLinearGradient(0,0,W,420);
+      g.addColorStop(0,c1); g.addColorStop(1,c2);
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,420);
+      ctx.globalAlpha=0.10; ctx.fillStyle='#ffffff';
+      ctx.beginPath(); ctx.arc(950,60,160,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(110,390,110,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1;
+      const nome=nomeRel(r);
+      ctx.fillStyle='#ffffff'; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+      ctx.font='700 30px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('📊 RELATÓRIO DO SORTEIO', 64, 92);
+      ctx.font='800 56px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(fitCanvas(ctx,nome,952), 64, 168);
+      ctx.font='400 29px "Segoe UI", Arial, sans-serif';
+      ctx.globalAlpha=0.93;
+      ctx.fillText('🏁 Encerrado em '+fmtDataHoraRel(r.geradoEm), 64, 230);
+      const periodo=(r.dataInicio||r.dataFim)?((r.dataInicio||'—')+' a '+(r.dataFim||'atual')):'sem período definido';
+      ctx.fillText('Período: '+periodo, 64, 276);
+      ctx.globalAlpha=1;
+      const cards=[['👥','Participantes',r.totalParticipantes||0],['🎲','Números',r.totalNumeros||0],['✅','Indicações',r.totalIndicacoes||0]];
+      const cw=296, gap=32, x0=64, cy=470, ch=176;
+      cards.forEach((c,i)=>{
+        const x=x0+i*(cw+gap);
+        ctx.fillStyle='rgba(255,255,255,0.07)'; rr(ctx,x,cy,cw,ch,20); ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,0.14)'; ctx.lineWidth=2; rr(ctx,x,cy,cw,ch,20); ctx.stroke();
+        ctx.textAlign='center';
+        ctx.font='38px "Segoe UI", Arial'; ctx.fillStyle='#ffffff'; ctx.fillText(c[0], x+cw/2, cy+56);
+        ctx.font='800 50px "Segoe UI", Arial'; ctx.fillStyle='#34d399'; ctx.fillText(String(c[2]), x+cw/2, cy+122);
+        ctx.font='600 23px "Segoe UI", Arial'; ctx.fillStyle='rgba(255,255,255,0.75)'; ctx.fillText(c[1], x+cw/2, cy+160);
+      });
+      let y=cy+ch+74;
+      ctx.textAlign='left';
+      ctx.font='700 26px "Segoe UI", Arial'; ctx.fillStyle='rgba(255,255,255,0.6)';
+      ctx.fillText('PARTICIPANTES', 64, y); y+=24;
+      const cols=[{t:'Participante',w:400,a:'left'},{t:'CPF',w:240,a:'left'},{t:'Números',w:200,a:'left'},{t:'Indic.',w:96,a:'right'}];
+      const tableW=936;
+      ctx.fillStyle='rgba(255,255,255,0.10)'; rr(ctx,64,y,tableW,64,14); ctx.fill();
+      let cx=64;
+      ctx.font='700 24px "Segoe UI", Arial'; ctx.fillStyle='#ffffff';
+      cols.forEach(c=>{
+        ctx.textAlign=c.a==='right'?'right':'left';
+        ctx.fillText(c.t, c.a==='right'?cx+c.w-24:cx+24, y+41);
+        cx+=c.w;
+      });
+      y+=64;
+      const parts=r.participantes||[];
+      const maxRows=Math.max(0,Math.floor((H-300-y)/72));
+      const shown=parts.slice(0,maxRows);
+      shown.forEach((p,i)=>{
+        if(i%2===1){ ctx.fillStyle='rgba(255,255,255,0.05)'; ctx.fillRect(64,y,tableW,72); }
+        const vals=[p.nome||'',p.cpf||'',numsRel(p).map(n=>'#'+n).join(' ')||'—',String(p.total||0)];
+        let cx2=64;
+        ctx.font='600 25px "Segoe UI", Arial';
+        cols.forEach((c,ci)=>{
+          ctx.textAlign=c.a==='right'?'right':'left';
+          ctx.fillStyle=ci===3?'#34d399':'#ffffff';
+          ctx.fillText(fitCanvas(ctx,vals[ci],c.w-40), c.a==='right'?cx2+c.w-24:cx2+24, y+46);
+          cx2+=c.w;
+        });
+        y+=72;
+      });
+      if(parts.length>shown.length){
+        ctx.textAlign='left'; ctx.font='400 23px "Segoe UI", Arial'; ctx.fillStyle='rgba(255,255,255,0.55)';
+        ctx.fillText('… +'+(parts.length-shown.length)+' participante(s) não listado(s) — veja a planilha', 64, y+34);
+      }
+      if(!parts.length){
+        ctx.textAlign='left'; ctx.font='400 26px "Segoe UI", Arial'; ctx.fillStyle='rgba(255,255,255,0.55)';
+        ctx.fillText('Sem participantes no período.', 64, y+40);
+      }
+      ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.fillRect(0,H-140,W,140);
+      ctx.textAlign='center'; ctx.font='700 30px "Segoe UI", Arial'; ctx.fillStyle='#ffffff';
+      ctx.fillText('Mundonet — Indique e Ganhe', W/2, H-80);
+      ctx.font='400 24px "Segoe UI", Arial'; ctx.fillStyle='rgba(255,255,255,0.6)';
+      ctx.fillText('Gerado em '+fmtDataHoraRel(r.geradoEm), W/2, H-40);
+      cv.toBlob(b=>resolve(b),'image/png');
+    }catch(e){ console.error(e); resolve(null); }
+  });
+}
+function fitCanvas(ctx,txt,maxW){
+  txt=String(txt==null?'':txt);
+  if(ctx.measureText(txt).width<=maxW) return txt;
+  while(txt.length>1&&ctx.measureText(txt+'…').width>maxW) txt=txt.slice(0,-1);
+  return txt+'…';
+}
+function rr(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+async function exportarRelatorioPNG(){
+  const r=getRelatorioSelecionado();
+  if(!r){ toast('Nenhum relatório para exportar.','info'); return; }
+  toast('Gerando imagem…','info');
+  const blob=await gerarRelatorioPNG(r);
+  if(!blob){ toast('Erro ao gerar a imagem.','error'); return; }
+  baixarArquivo(blob,'relatorio-'+slugRel(nomeRel(r))+'.png','image/png');
+  toast('Imagem PNG 1080×1920 exportada!','success');
+}
+function iniciarNovoSorteio(){
+  sorteioConfirmBox('🔄 Iniciar novo sorteio?',
+    'O sorteio encerrado NÃO será retomado. O novo começa do zero: os números da sorte serão regenerados, datas e status serão zerados (preencha as novas datas) e o relatório anterior fica guardado no histórico. Continuar?',
+    async ()=>{
+      try{
+        const ganhoId=getGanhoColumnId();
+        const leads=state.leads||[];
+        const naGanho=leads.filter(l=>(l.columnId||l.column_id||l.etapa||'')===ganhoId);
+        let regen=0;
+        for(const l of naGanho){
+          try{ await api('POST','/api/leads/'+l.id+'/numero-sorte',{regenerate:true}); regen++; }
+          catch(e){ console.error('regenerar número falhou:',l.id,e); }
+        }
+        const cp=state.prefs.campanha=state.prefs.campanha||{};
+        cp.sorteioEncerrado=false;
+        delete cp.sorteioEncerradoEm;
+        cp.campanhaStatus='ativa';
+        cp.campanhaDataInicio='';
+        cp.campanhaDataFim='';
+        await api('PUT','/api/prefs',state.prefs);
+        try{ state.leads=toCamel(await api('GET','/api/leads')); }catch(e){}
+        toast('Novo sorteio iniciado! '+regen+' número(s) regenerado(s). Preencha as datas do novo sorteio.','success');
+        openPanelAdminCampanha();
+      }catch(e){ toast('Erro ao iniciar novo sorteio: '+e.message,'error'); }
+    });
+}
+
 // ===== SORTEIO: CONFERIR & CORRIGIR =====
 let sorteioCheckIssues = [];
 function openSorteioCheck(){ openModal('modal-sorteio-check'); runSorteioCheck(); }
@@ -7272,6 +7595,10 @@ async function saveAdminCampanha(){
   cp.campanhaStatus=document.getElementById('acmp-status').value;
   cp.campanhaDataInicio=document.getElementById('acmp-data-inicio').value;
   cp.campanhaDataFim=document.getElementById('acmp-data-fim').value;
+  cp.sorteioNome=document.getElementById('acmp-nome-sorteio').value.trim();
+  // Sorteio encerrado é DEFINITIVO: nunca volta a false e o status fica "encerrado"
+  cp.sorteioEncerrado=!!cp.sorteioEncerrado||document.getElementById('acmp-sorteio-encerrado').checked;
+  if(cp.sorteioEncerrado){ cp.campanhaStatus='encerrado'; }
   cp.logoImage=state.prefs.campanha.logoImage||'';
   cp.heroImage=state.prefs.campanha.heroImage||'';
   cp.stepsTitle=document.getElementById('acmp-steps-title').value.trim();

@@ -1588,6 +1588,15 @@
           localStorage.setItem('indique_prefs_cache', JSON.stringify(cached));
         } catch(e) {}
 
+        // 🎲 Sorteio encerrado: esconde números da sorte, medalha, chances e a data do sorteio.
+        // O site continua permitindo login e acompanhamento das indicações.
+        if (cp.sorteioEncerrado) {
+          var sorteBanner = document.getElementById('dash-sorte-banner');
+          if (sorteBanner) sorteBanner.style.display = 'none';
+          var sorteLoginDate = document.getElementById('cam-login-date');
+          if (sorteLoginDate) sorteLoginDate.style.display = 'none';
+        }
+
         // Hero
         if (cp.heroImage) {
           const heroEl = document.getElementById('sec-hero');
