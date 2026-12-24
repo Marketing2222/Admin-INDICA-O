@@ -4484,7 +4484,13 @@ function renderTemplateButtons(){
 }
 function applyTemplate(text,label){
   const ta=document.getElementById('lead-comentarios');
-  if(ta.value.trim()){ ta.value=ta.value.trim()+'\n'+text; }
+  const s=ta.selectionStart, e=ta.selectionEnd;
+  if(s!==null&&e!==null&&s!==e){
+    // Há texto selecionado: substitui o trecho (como se digitasse por cima)
+    ta.setRangeText(text,s,e,'end');
+    ta.focus();
+  }
+  else if(ta.value.trim()){ ta.value=ta.value.trim()+'\n'+text; }
   else { ta.value=text; }
   const lbl=(label||text).toLowerCase();
   let forma='';
