@@ -4910,6 +4910,14 @@ function buildColumnPopupContent(colId){
   if(!col) return null;
 
   let leads=state.leads.filter(l=>l.columnId===colId);
+  // Mesmos filtros do quadro: popup espelha exatamente o que a coluna mostra
+  const searchQ=(document.getElementById('search-input')?.value||'').toLowerCase();
+  if(searchQ) leads=leads.filter(l=>(l.leadNome||'').toLowerCase().includes(searchQ)||(l.clienteNome||'').toLowerCase().includes(searchQ)||(l.leadWhatsapp||'').toLowerCase().includes(searchQ));
+  const filterCliente=(document.getElementById('filter-cliente')?.value||'').toLowerCase();
+  if(filterCliente) leads=leads.filter(l=>(l.clienteNome||'').toLowerCase().includes(filterCliente));
+  const filterLead=(document.getElementById('filter-lead-nome')?.value||'').toLowerCase();
+  if(filterLead) leads=leads.filter(l=>(l.leadNome||'').toLowerCase().includes(filterLead));
+  if(filtroLembrete) leads=leads.filter(temLembrete);
   if(calDateStart && calDateEnd) leads=leads.filter(l=>{
     const raw=dataEficazLead(l);
     if(!raw) return false;
